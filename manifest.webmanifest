@@ -1,13 +1,13 @@
 {
-  "name": "BEE BIO-DATA 1.0",
+  "name": "BEE BIO-DATA 1.0.1 Beta",
   "short_name": "BEE BIO-DATA",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f7f3",
-  "theme_color": "#123d32",
+  "background_color": "#f3f7f4",
+  "theme_color": "#103f32",
   "lang": "th",
-  "description": "ระบบสำรวจความหลากหลายทางชีวภาพแบบ Offline-first",
+  "description": "แพลตฟอร์มสำรวจความหลากหลายทางชีวภาพแบบ Offline-first",
   "icons": [
     {
       "src": "./assets/icon-192.png",

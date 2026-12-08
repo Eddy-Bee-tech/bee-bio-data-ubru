@@ -1,14 +1,63 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#123d32"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="stylesheet" href="styles.css"><title>BEE BIO-DATA 1.0</title></head>
-<body><header><div class="brand">🐝 BEE BIO-DATA <small>University Biodiversity Information Platform</small></div><span id="net">กำลังตรวจสอบ...</span></header>
-<main><section id="login" class="panel"><h1>เริ่มต้นใช้งาน</h1><p>บัญชีทดสอบภายในอุปกรณ์ (Local Account)</p><form id="loginForm"><label>ชื่อผู้ใช้งาน<input name="name" required placeholder="ชื่อ-นามสกุล"></label><label>หน่วยงาน<input name="org" placeholder="หน่วยงาน / สังกัด"></label><button>เข้าสู่ระบบ</button></form></section>
-<div id="app" class="hidden"><nav><button data-view="dashboard">ภาพรวม</button><button data-view="survey">บันทึกสำรวจ</button><button data-view="records">ข้อมูลสำรวจ</button><button data-view="settings">จัดการข้อมูล</button></nav>
-<section id="dashboard" class="view"><h1>ภาพรวมความหลากหลายทางชีวภาพ</h1><div class="stats"><article><b id="total">0</b><span>ระเบียนทั้งหมด</span></article><article><b id="poll">0</b><span>ผึ้ง/แมลงผสมเกสร</span></article><article><b id="plants">0</b><span>พืชอาหารผึ้ง</span></article><article><b id="sites">0</b><span>พื้นที่สำรวจ</span></article></div><div class="panel"><h2>สถานะการจัดเก็บ</h2><p id="storage">ข้อมูลจัดเก็บในอุปกรณ์นี้ด้วย IndexedDB</p><p id="userLabel"></p></div></section>
-<section id="survey" class="view hidden"><h1>แบบฟอร์มสำรวจรวม</h1><p class="muted">เลือกประเภทข้อมูลที่ต้องการบันทึก สามารถบันทึกแบบ Offline ได้</p><form id="surveyForm" class="panel">
-<label>ประเภทข้อมูล<select name="category" id="category"><option value="pollinator">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง</option></select></label>
-<div class="grid"><label>รหัส/ชื่อพื้นที่สำรวจ<input name="site" required placeholder="เช่น SITE-001"></label><label>รอบสำรวจ<select name="round"><option value="1">รอบที่ 1</option><option value="2">รอบที่ 2</option><option value="3">รอบที่ 3</option></select></label><label>วันที่สำรวจ<input name="date" type="date" required></label><label>ชื่อผู้สำรวจ<input name="observer" required></label></div>
-<div id="pollFields"><label>กลุ่มสิ่งมีชีวิต<select name="group"><option>ผึ้งพันธุ์</option><option>ผึ้งพื้นเมือง</option><option>ผึ้งชันโรง</option><option>ผึ้งป่า</option><option>แมลงผสมเกสรอื่น ๆ</option></select></label><label>ชื่อชนิด / ชื่อที่ใช้เรียก<input name="species" placeholder="ระบุชนิด หรือ ไม่ทราบชนิด"></label><label>จำนวนที่พบ<input name="count" type="number" min="0" value="1"></label><label>พฤติกรรมที่สังเกต<input name="behavior" placeholder="เช่น เก็บเกสร ดูดน้ำหวาน"></label><label>พืชที่พบการเข้าหา<input name="hostPlant"></label></div>
-<div id="plantFields" class="hidden"><label>ชื่อพืช<input name="plantName"></label><label>ชื่อวิทยาศาสตร์<input name="scientificName"></label><label>สถานะการออกดอก<select name="flowering"><option>ออกดอก</option><option>ติดดอกบางส่วน</option><option>ไม่ออกดอก</option><option>ไม่ทราบ</option></select></label><label>ลักษณะ/หมายเหตุ<input name="plantNotes"></label></div>
-<div class="grid"><label>ละติจูด<input name="lat" type="number" step="any" placeholder="GPS latitude"></label><label>ลองจิจูด<input name="lng" type="number" step="any" placeholder="GPS longitude"></label></div><button type="button" class="secondary" id="gps">ใช้ตำแหน่งปัจจุบัน</button><label>สภาพแวดล้อม / หมายเหตุ<textarea name="notes" rows="3"></textarea></label><button type="submit">บันทึกข้อมูลในอุปกรณ์</button></form></section>
-<section id="records" class="view hidden"><div class="heading"><h1>ข้อมูลสำรวจ</h1><select id="filter"><option value="all">ทั้งหมด</option><option value="pollinator">ผึ้ง/แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง</option></select></div><div id="recordList"></div></section>
-<section id="settings" class="view hidden"><h1>จัดการข้อมูล</h1><div class="panel"><p>ข้อมูลจะอยู่ในอุปกรณ์นี้จนกว่าจะส่งออกหรือเชื่อมต่อ Server ในรุ่นถัดไป</p><button id="export">ส่งออกข้อมูล JSON</button><label class="file">นำเข้าไฟล์ JSON<input type="file" id="import" accept=".json,application/json"></label><button class="danger" id="logout">ออกจากระบบบนอุปกรณ์นี้</button></div><div class="panel"><b>สถานะระบบ</b><p>Version 1.0.0 Alpha · IndexedDB · Offline-first PWA</p><p id="syncState">Cloud Sync: ยังไม่เปิดใช้งานใน Alpha</p></div></section></div></main><div id="toast"></div><script src="app.js"></script></body></html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103f32"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="styles.css"><title>BEE BIO-DATA 1.0.1 Beta</title>
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="brand-mark">🐝</span><div><strong>BEE BIO-DATA</strong><small>University Biodiversity Information Platform</small></div></div><div class="top-status"><span class="status-dot"></span><span id="net">กำลังตรวจสอบ...</span></div></header>
+<main>
+<section id="login" class="login-wrap">
+ <div class="login-card"><div class="eyebrow">FIELD RESEARCH PLATFORM</div><h1>เริ่มต้นสำรวจความหลากหลายทางชีวภาพ</h1><p>เข้าสู่ระบบด้วยโปรไฟล์ท้องถิ่นเพื่อทดลองบันทึกข้อมูลบนอุปกรณ์นี้</p>
+ <form id="loginForm"><label>ชื่อผู้ใช้งาน<input name="name" required placeholder="เช่น PUNPUN"></label><label>หน่วยงาน / สังกัด<input name="org" placeholder="เช่น UBRU"></label><button class="btn primary full">เข้าสู่ระบบ <span>→</span></button></form>
+ <div class="login-note">ข้อมูลรุ่น Beta จัดเก็บในอุปกรณ์นี้ด้วย IndexedDB · ยังไม่เชื่อมต่อ Cloud</div></div>
+ <div class="login-art"><div class="art-orbit">🌼</div><div class="art-bee">🐝</div><h2>Explore · Record · Conserve</h2><p>สำรวจวันนี้ เพื่อข้อมูลอนุรักษ์ในวันหน้า</p></div>
+</section>
+<div id="app" class="hidden">
+<nav class="main-nav" aria-label="เมนูหลัก">
+ <button data-view="dashboard" class="active"><span>▦</span> ภาพรวม</button>
+ <button data-view="survey"><span>✚</span> บันทึกสำรวจ</button>
+ <button data-view="records"><span>▤</span> ข้อมูลสำรวจ</button>
+ <button data-view="settings"><span>⚙</span> จัดการข้อมูล</button>
+</nav>
+<section id="dashboard" class="view">
+ <div class="welcome-row"><div><div class="eyebrow">BIODIVERSITY OVERVIEW</div><h1>ภาพรวมความหลากหลายทางชีวภาพ</h1><p id="welcome">ยินดีต้อนรับสู่ BEE BIO-DATA</p></div><button class="btn primary" data-go="survey">＋ บันทึกสำรวจใหม่</button></div>
+ <div class="stats">
+  <article class="stat-card stat-total"><div class="stat-icon">▤</div><div><b id="total">0</b><span>ระเบียนทั้งหมด</span></div><small>All records</small></article>
+  <article class="stat-card stat-poll"><div class="stat-icon">🐝</div><div><b id="poll">0</b><span>ผึ้ง / แมลงผสมเกสร</span></div><small>Pollinators</small></article>
+  <article class="stat-card stat-plant"><div class="stat-icon">🌿</div><div><b id="plants">0</b><span>พืชอาหารผึ้ง</span></div><small>Forage plants</small></article>
+  <article class="stat-card stat-sites"><div class="stat-icon">⌖</div><div><b id="sites">0</b><span>พื้นที่สำรวจ</span></div><small>Survey sites</small></article>
+ </div>
+ <div class="dashboard-grid">
+  <article class="card chart-card"><div class="card-heading"><div><h2>สัดส่วนข้อมูลสำรวจ</h2><p>จำแนกตามกลุ่มข้อมูลที่บันทึก</p></div><span class="soft-tag">Overview</span></div><div class="donut-layout"><div id="donut" class="donut"><div class="donut-center"><b id="donutTotal">0</b><span>รายการ</span></div></div><div class="legend"><div><i class="legend-dot poll"></i><span>ผึ้ง / แมลงผสมเกสร</span><b id="legendPoll">0</b></div><div><i class="legend-dot plant"></i><span>พืชอาหารผึ้ง</span><b id="legendPlant">0</b></div></div></div></article>
+  <article class="card chart-card"><div class="card-heading"><div><h2>กิจกรรมการบันทึก</h2><p>จำนวนระเบียนแยกตามเดือน</p></div><span class="soft-tag">6 เดือนล่าสุด</span></div><div id="monthChart" class="month-chart" aria-label="กราฟจำนวนข้อมูลรายเดือน"></div></article>
+ </div>
+ <div class="lower-grid">
+  <article class="card"><div class="card-heading"><div><h2>รายการล่าสุด</h2><p>ข้อมูลสำรวจที่บันทึกล่าสุด</p></div><button class="text-btn" data-go="records">ดูทั้งหมด →</button></div><div id="recentList" class="recent-list"></div></article>
+  <article class="card storage-card"><div class="card-heading"><div><h2>สถานะระบบ</h2><p>การจัดเก็บข้อมูลในอุปกรณ์</p></div><span class="live-pill"><i></i> Local</span></div><div class="storage-number"><b id="storageCount">0</b><span>รายการใน IndexedDB</span></div><div class="storage-track"><i id="storageBar"></i></div><p id="userLabel" class="storage-user">ผู้ใช้งาน: -</p><div class="storage-foot"><span id="storageMode">พร้อมบันทึกในอุปกรณ์</span><span id="cloudLabel">Cloud ยังไม่เชื่อมต่อ</span></div></article>
+ </div>
+</section>
+<section id="survey" class="view hidden">
+ <div class="page-heading"><div class="eyebrow">FIELD DATA COLLECTION</div><h1>แบบฟอร์มสำรวจรวม</h1><p>บันทึกข้อมูลผึ้ง แมลงผสมเกสร และพืชอาหารผึ้งในแบบฟอร์มเดียว</p></div>
+ <form id="surveyForm" class="card form-card">
+  <div class="form-section-title"><span>01</span><div><h2>ข้อมูลการสำรวจ</h2><p>ระบุพื้นที่ รอบสำรวจ และผู้บันทึก</p></div></div>
+  <div class="form-grid"><label>ประเภทข้อมูล<select name="category" id="category"><option value="pollinator">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง</option></select></label><label>รหัสพื้นที่สำรวจ<input name="site" required placeholder="เช่น SITE-001"></label><label>รอบสำรวจ<select name="round"><option value="1">รอบที่ 1</option><option value="2">รอบที่ 2</option><option value="3">รอบที่ 3</option></select></label><label>วันที่สำรวจ<input name="date" type="date" required></label><label>ชื่อผู้สำรวจ<input name="observer" required></label></div>
+  <div id="pollFields"><div class="form-section-title"><span>02</span><div><h2>ข้อมูลผึ้งและแมลงผสมเกสร</h2><p>บันทึกชนิด จำนวน และพฤติกรรมที่พบ</p></div></div><div class="form-grid"><label>กลุ่มสิ่งมีชีวิต<select name="group" id="organismGroup"><option>ผึ้งพันธุ์</option><option>ผึ้งพื้นเมือง</option><option>ผึ้งชันโรง</option><option>ผึ้งป่า</option><option>แมลงผสมเกสรอื่น ๆ</option></select></label>
+  <div id="groupPreview" class="group-preview" aria-live="polite">
+   <img id="groupPreviewImage" src="assets/preview-honeybee.svg" alt="ภาพตัวอย่างผึ้งพันธุ์">
+   <div><span class="preview-kicker">ภาพตัวอย่างประกอบการบันทึก</span><strong id="groupPreviewTitle">ผึ้งพันธุ์</strong><p id="groupPreviewDescription">ตัวอย่างผึ้งเลี้ยงในรัง ใช้ประกอบการเลือกกลุ่มสิ่งมีชีวิต</p><small>ภาพประกอบเพื่อช่วยจำแนกเบื้องต้น ไม่ใช้ยืนยันชนิดทางอนุกรมวิธาน</small></div>
+  </div><label>ชื่อชนิด / ชื่อที่ใช้เรียก<input name="species" placeholder="เช่น Tetragonula sp."></label><label>จำนวนที่พบ<input name="count" type="number" min="0" value="1"></label><label>พฤติกรรมที่สังเกต<input name="behavior" placeholder="เช่น เก็บเกสร ดูดน้ำหวาน"></label><label class="span-2">พืชที่พบการเข้าหา<input name="hostPlant" placeholder="ระบุชื่อพืช (ถ้าทราบ)"></label></div></div>
+  <div id="plantFields" class="hidden"><div class="form-section-title"><span>02</span><div><h2>ข้อมูลพืชอาหารผึ้ง</h2><p>บันทึกชนิดพืชและสถานะการออกดอก</p></div></div><div class="form-grid"><label>ชื่อพืช<input name="plantName" placeholder="ชื่อสามัญ"></label><label>ชื่อวิทยาศาสตร์<input name="scientificName"></label><label>สถานะการออกดอก<select name="flowering"><option>ออกดอก</option><option>ติดดอกบางส่วน</option><option>ไม่ออกดอก</option><option>ไม่ทราบ</option></select></label><label>ลักษณะ / หมายเหตุ<input name="plantNotes"></label></div></div>
+  <div class="form-section-title"><span>03</span><div><h2>ตำแหน่งและสภาพแวดล้อม</h2><p>พิกัดช่วยให้วิเคราะห์ข้อมูลเชิงพื้นที่ได้</p></div></div>
+  <div class="form-grid"><label>ละติจูด<input name="lat" type="number" step="any" placeholder="GPS latitude"></label><label>ลองจิจูด<input name="lng" type="number" step="any" placeholder="GPS longitude"></label></div><button type="button" class="btn pale" id="gps">⌖ ใช้ตำแหน่งปัจจุบัน</button><label>สภาพแวดล้อม / หมายเหตุ<textarea name="notes" rows="3" placeholder="บันทึกสภาพพื้นที่ อากาศ หรือข้อสังเกตเพิ่มเติม"></textarea></label>
+  <div class="form-actions"><span class="offline-hint">● บันทึกลงอุปกรณ์ได้ แม้ไม่มีอินเทอร์เน็ต</span><button class="btn primary">บันทึกข้อมูลสำรวจ <span>→</span></button></div>
+ </form>
+</section>
+<section id="records" class="view hidden"><div class="page-heading"><div class="eyebrow">OBSERVATION REGISTER</div><h1>ข้อมูลสำรวจ</h1><p>ค้นหา กรอง และตรวจสอบรายการที่บันทึกไว้ในอุปกรณ์</p></div><div class="card records-tools"><input id="searchRecords" type="search" placeholder="ค้นหาชื่อชนิด พื้นที่ หรือผู้สำรวจ"><select id="filter"><option value="all">ทุกประเภท</option><option value="pollinator">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง</option></select></div><div id="recordList"></div></section>
+<section id="settings" class="view hidden"><div class="page-heading"><div class="eyebrow">DATA & DEVICE</div><h1>จัดการข้อมูล</h1><p>สำรองและนำเข้าข้อมูลที่จัดเก็บในอุปกรณ์นี้</p></div><div class="settings-grid"><article class="card"><div class="setting-icon">⇧</div><h2>สำรองข้อมูล</h2><p>ส่งออกระเบียนสำรวจทั้งหมดเป็นไฟล์ JSON เพื่อเก็บรักษาหรือย้ายอุปกรณ์</p><button id="export" class="btn primary">ส่งออกข้อมูล JSON</button></article><article class="card"><div class="setting-icon">⇩</div><h2>นำเข้าข้อมูล</h2><p>นำไฟล์สำรอง JSON กลับเข้าสู่ฐานข้อมูลในอุปกรณ์</p><label class="file-btn">เลือกไฟล์ JSON<input type="file" id="import" accept=".json,application/json"></label></article><article class="card"><div class="setting-icon">ⓘ</div><h2>ข้อมูลระบบ</h2><p>Version 1.0.1 Beta · IndexedDB · Offline-first PWA</p><p id="syncState">Cloud Sync: ยังไม่เปิดใช้งาน</p><button id="logout" class="btn danger">ออกจากโปรไฟล์นี้</button></article></div></section>
+</div></main>
+<div id="toast" role="status" aria-live="polite"></div><script src="app.js"></script>
+</body></html>
