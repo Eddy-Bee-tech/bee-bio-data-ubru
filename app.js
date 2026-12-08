@@ -57,13 +57,25 @@ async function refresh(){rows=await all();registryRows=await allRegistry();revie
 $('#total').textContent=dashRows.length;$('#poll').textContent=poll;$('#plants').textContent=plants;$('#sites').textContent=sites;$('#donutTotal').textContent=dashRows.length;$('#legendPoll').textContent=poll;$('#legendPlant').textContent=plants;
 const p=dashRows.length?poll/dashRows.length*100:0;$('#donut').style.background=`conic-gradient(#b57a25 0% ${p}%,#47875b ${p}% 100%)`;
 $('#storageCount').textContent=rows.length;$('#storageBar').style.width=Math.min(100,rows.length/50*100)+'%';const verified=registryRows.filter(x=>x.identificationStatus==='verified').length,pending=registryRows.filter(x=>['pending','suspected','unknown'].includes(x.identificationStatus)).length;[['registryTotal',registryRows.length],['reviewTotal',reviewRows.length],['pendingTotal',pending],['verifiedTotal',verified]].forEach(([id,v])=>{const el=$('#'+id);if(el)el.textContent=v});renderReportFilters();renderReportStats();renderReportBreakdowns();$('#userLabel').textContent='ผู้ใช้งาน: '+(user?.name||'-')+' · '+(user?.org||'ไม่ระบุหน่วยงาน');$('#welcome').textContent='สวัสดี '+(user?.name||'ผู้ใช้งาน')+' · พร้อมบันทึกข้อมูลภาคสนาม';$('#storageMode').textContent=navigator.onLine?'พร้อมบันทึกในอุปกรณ์':'ออฟไลน์ · บันทึกในเครื่อง';renderMonths();renderDashboardAnalytics();renderDashboardSpatialAndQuality();renderRecent();refreshSyncPanel();renderConflictPanel();renderDashboardAudit()}
+function normalizeAreaName(value){
+ return String(value??'').normalize('NFC').replace(/^จังหวัด\s*/,'').replace(/^อำเภอ\s*/,'').replace(/^เขต\s*/,'').replace(/[\s　]+/g,'').trim();
+}
 function dashboardFilteredRows(){
  const province=$('#dashProvince')?.value||'all',district=$('#dashDistrict')?.value||'all',from=$('#dashFrom')?.value||'',to=$('#dashTo')?.value||'';
- const provinceItem=province==='all'?null:geo.provinces.find(x=>String(x.code)===String(province));
- const districtItem=district==='all'?null:geo.districts.find(x=>String(x.code)===String(district));
+ const provinceItem=province==='all'?null:(geo.provinces||[]).find(x=>String(x.code)===String(province));
+ const districtItem=district==='all'?null:(geo.districts||[]).find(x=>String(x.code)===String(district));
+ const selectedProvinceName=normalizeAreaName(provinceItem?.name_th||'');
+ const selectedDistrictName=normalizeAreaName(districtItem?.name_th||'');
  return rows.filter(r=>{
-  const provinceMatch=province==='all'||(r.provinceCode&&String(r.provinceCode)===String(province))||(!r.provinceCode&&provinceItem&&r.province===provinceItem.name_th);
-  const districtMatch=district==='all'||(r.districtCode&&String(r.districtCode)===String(district))||(!r.districtCode&&districtItem&&r.district===districtItem.name_th&&(!provinceItem||r.province===provinceItem.name_th));
+  const rowProvince=normalizeAreaName(r.province);
+  const rowDistrict=normalizeAreaName(r.district);
+  const provinceCodeMatch=!!provinceItem&&!!r.provinceCode&&String(r.provinceCode)===String(provinceItem.code);
+  const provinceNameMatch=!!selectedProvinceName&&rowProvince===selectedProvinceName;
+  const provinceMatch=province==='all'||provinceCodeMatch||provinceNameMatch;
+  const districtCodeMatch=!!districtItem&&!!r.districtCode&&String(r.districtCode)===String(districtItem.code);
+  const districtNameMatch=!!selectedDistrictName&&rowDistrict===selectedDistrictName;
+  const districtProvinceMatch=!provinceItem||provinceCodeMatch||provinceNameMatch;
+  const districtMatch=district==='all'||(districtProvinceMatch&&(districtCodeMatch||districtNameMatch));
   return provinceMatch&&districtMatch&&(!from||reportDate(r)>=from)&&(!to||reportDate(r)<=to);
  });
 }
