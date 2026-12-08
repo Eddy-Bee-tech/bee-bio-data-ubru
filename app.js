@@ -57,8 +57,32 @@ async function refresh(){rows=await all();registryRows=await allRegistry();revie
 $('#total').textContent=dashRows.length;$('#poll').textContent=poll;$('#plants').textContent=plants;$('#sites').textContent=sites;$('#donutTotal').textContent=dashRows.length;$('#legendPoll').textContent=poll;$('#legendPlant').textContent=plants;
 const p=dashRows.length?poll/dashRows.length*100:0;$('#donut').style.background=`conic-gradient(#b57a25 0% ${p}%,#47875b ${p}% 100%)`;
 $('#storageCount').textContent=rows.length;$('#storageBar').style.width=Math.min(100,rows.length/50*100)+'%';const verified=registryRows.filter(x=>x.identificationStatus==='verified').length,pending=registryRows.filter(x=>['pending','suspected','unknown'].includes(x.identificationStatus)).length;[['registryTotal',registryRows.length],['reviewTotal',reviewRows.length],['pendingTotal',pending],['verifiedTotal',verified]].forEach(([id,v])=>{const el=$('#'+id);if(el)el.textContent=v});renderReportFilters();renderReportStats();renderReportBreakdowns();$('#userLabel').textContent='ผู้ใช้งาน: '+(user?.name||'-')+' · '+(user?.org||'ไม่ระบุหน่วยงาน');$('#welcome').textContent='สวัสดี '+(user?.name||'ผู้ใช้งาน')+' · พร้อมบันทึกข้อมูลภาคสนาม';$('#storageMode').textContent=navigator.onLine?'พร้อมบันทึกในอุปกรณ์':'ออฟไลน์ · บันทึกในเครื่อง';renderMonths();renderDashboardAnalytics();renderDashboardSpatialAndQuality();renderRecent();refreshSyncPanel();renderConflictPanel();renderDashboardAudit()}
-function dashboardFilteredRows(){const province=$('#dashProvince')?.value||'all',district=$('#dashDistrict')?.value||'all',from=$('#dashFrom')?.value||'',to=$('#dashTo')?.value||'';return rows.filter(r=>(province==='all'||r.province===province)&&(district==='all'||r.district===district)&&(!from||reportDate(r)>=from)&&(!to||reportDate(r)<=to))}
-function renderDashboardFilters(){const pe=$('#dashProvince'),de=$('#dashDistrict');if(!pe||!de)return;const cp=pe.value||'all',cd=de.value||'all',provs=[...new Set(rows.map(x=>x.province).filter(Boolean))].sort(),dists=[...new Set(rows.filter(x=>cp==='all'||x.province===cp).map(x=>x.district).filter(Boolean))].sort();pe.innerHTML='<option value="all">ทุกจังหวัด</option>'+provs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');pe.value=provs.includes(cp)?cp:'all';de.innerHTML='<option value="all">ทุกอำเภอ</option>'+dists.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');de.value=dists.includes(cd)?cd:'all';const sum=$('#dashFilterSummary');if(sum)sum.textContent=`กำลังแสดง ${dashboardFilteredRows().length} จาก ${rows.length} ระเบียนสำรวจ`}
+function dashboardFilteredRows(){
+ const province=$('#dashProvince')?.value||'all',district=$('#dashDistrict')?.value||'all',from=$('#dashFrom')?.value||'',to=$('#dashTo')?.value||'';
+ const provinceItem=province==='all'?null:geo.provinces.find(x=>String(x.code)===String(province));
+ const districtItem=district==='all'?null:geo.districts.find(x=>String(x.code)===String(district));
+ return rows.filter(r=>{
+  const provinceMatch=province==='all'||(r.provinceCode&&String(r.provinceCode)===String(province))||(!r.provinceCode&&provinceItem&&r.province===provinceItem.name_th);
+  const districtMatch=district==='all'||(r.districtCode&&String(r.districtCode)===String(district))||(!r.districtCode&&districtItem&&r.district===districtItem.name_th&&(!provinceItem||r.province===provinceItem.name_th));
+  return provinceMatch&&districtMatch&&(!from||reportDate(r)>=from)&&(!to||reportDate(r)<=to);
+ });
+}
+function renderDashboardFilters(){
+ const pe=$('#dashProvince'),de=$('#dashDistrict');if(!pe||!de)return;
+ const cp=pe.value||'all',cd=de.value||'all';
+ const provinces=[...(geo.provinces||[])].sort((a,b)=>a.name_th.localeCompare(b.name_th,'th'));
+ const selectedProvince=provinces.find(x=>String(x.code)===String(cp));
+ const districts=[...(geo.districts||[])].filter(x=>cp==='all'||String(x.province_code)===String(cp)).sort((a,b)=>a.name_th.localeCompare(b.name_th,'th'));
+ pe.innerHTML='<option value="all">ทุกจังหวัด</option>'+provinces.map(x=>`<option value="${esc(x.code)}">${esc(x.name_th)}</option>`).join('');
+ pe.value=selectedProvince?String(selectedProvince.code):'all';
+ de.innerHTML='<option value="all">ทุกอำเภอ</option>'+districts.map(x=>{
+  const parent=provinces.find(p=>String(p.code)===String(x.province_code));
+  const label=cp==='all'?`${x.name_th} · ${parent?.name_th||''}`:x.name_th;
+  return `<option value="${esc(x.code)}">${esc(label)}</option>`;
+ }).join('');
+ de.value=districts.some(x=>String(x.code)===String(cd))?String(cd):'all';
+ const sum=$('#dashFilterSummary');if(sum)sum.textContent=`กำลังแสดง ${dashboardFilteredRows().length} จาก ${rows.length} ระเบียนสำรวจ`;
+}
 let biodiversityMap=null,biodiversityLayer=null,biodiversityTileLayer=null,biodiversityTileProviderIndex=0,biodiversityPoints=[],biodiversitySpidered=false,biodiversityTileHealth={errors:0,loaded:0,started:0,provider:'OpenStreetMap',status:'loading',lastErrorUrl:'',lastErrorHttpStatus:'ยังไม่มีข้อผิดพลาด'};
 const BIO_TRANSPARENT_TILE='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>';
 const BIODIVERSITY_TILE_PROVIDERS=[
