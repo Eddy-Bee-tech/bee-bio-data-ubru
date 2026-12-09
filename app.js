@@ -473,12 +473,37 @@ function showInatMapDetail(o){
  const host=$('#inatMapDetail');if(!host)return;
  const img=photo.url?photo.url.replace(/square\.(jpg|jpeg|png)$/i,'medium.$1'):'';
  const detail=`https://www.inaturalist.org/observations/${encodeURIComponent(o.id)}`;
- host.innerHTML=`<div class="inat-map-detail-inner">${img?`<img src="${inatEsc(img)}" alt="" loading="lazy">`:''}<div><strong>${inatEsc(tax.name||'ไม่ระบุชนิด')}</strong><p>${inatEsc(tax.preferred_common_name||'')}</p><p>📍 ${inatEsc(o.place_guess||'ไม่ระบุพื้นที่')} · ${inatEsc(o.observed_on||'ไม่ระบุวันที่')}</p><p>ผู้บันทึก: ${inatEsc(o.user?.login||'ไม่ระบุ')}</p><a href="${detail}" target="_blank" rel="noopener noreferrer">เปิด Observation ต้นทาง ↗</a></div></div>`;
+ host.innerHTML=`<div class="inat-map-detail-inner">${img?`<img src="${inatEsc(img)}" alt="" loading="lazy">`:''}<div><strong>${inatEsc(tax.name||'ไม่ระบุชนิด')}</strong><p>${inatEsc(tax.preferred_common_name||'')}</p><p>📍 ${inatEsc(o.place_guess||'ไม่ระบุพื้นที่')} · ${inatEsc(o.observed_on||'ไม่ระบุวันที่')}</p><p>ผู้บันทึก: ${inatEsc(o.user?.login||'ไม่ระบุ')}</p>${coordinates?`<p>พิกัด: ${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}</p>`:''}<a href="${detail}" target="_blank" rel="noopener noreferrer">เปิด Observation ต้นทาง ↗</a></div></div>`;
+}
+// iNaturalist API may expose coordinates as latitude/longitude, GeoJSON [longitude, latitude],
+// or a location string formatted as "latitude,longitude".
+function getObservationCoordinates(o){
+ if(!o||typeof o!=='object')return null;
+ const valid=(lat,lng)=>{
+  lat=Number(lat);lng=Number(lng);
+  return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180
+   ? {lat,lng}:null;
+ };
+ const direct=valid(o.latitude,o.longitude);
+ if(direct)return direct;
+ const coords=o.geojson?.coordinates;
+ if(Array.isArray(coords)&&coords.length>=2){
+  const fromGeoJSON=valid(coords[1],coords[0]);
+  if(fromGeoJSON)return fromGeoJSON;
+ }
+ if(typeof o.location==='string'){
+  const parts=o.location.split(',').map(x=>x.trim());
+  if(parts.length===2){
+   const fromLocation=valid(parts[0],parts[1]);
+   if(fromLocation)return fromLocation;
+  }
+ }
+ return null;
 }
 function renderInatObservationMap(items){
  const panel=$('#inatGeoPanel');if(!panel)return;
  panel.hidden=false;
- const geoItems=items.filter(o=>Number.isFinite(Number(o.latitude))&&Number.isFinite(Number(o.longitude)));
+ const geoItems=items.filter(o=>getObservationCoordinates(o)!==null);
  inatGeoLastItems=geoItems;
  const mapHost=$('#inatObservationMap');
  if(!window.L||!mapHost){
@@ -493,13 +518,13 @@ function renderInatObservationMap(items){
  inatObservationLayer.clearLayers();
  geoItems.forEach(o=>{
   const tax=o.taxon||{};
-  const marker=L.marker([Number(o.latitude),Number(o.longitude)]);
+  const coordinates=getObservationCoordinates(o);\n  const marker=L.marker([coordinates.lat,coordinates.lng]);
   marker.bindTooltip(inatEsc(tax.name||'Observation'));
   marker.on('click',()=>showInatMapDetail(o));
   marker.addTo(inatObservationLayer);
  });
  if(geoItems.length){
-  const bounds=L.latLngBounds(geoItems.map(o=>[Number(o.latitude),Number(o.longitude)]));
+  const bounds=L.latLngBounds(geoItems.map(o=>{const c=getObservationCoordinates(o);return [c.lat,c.lng]}));
   inatObservationMap.fitBounds(bounds,{padding:[24,24],maxZoom:13});
   showInatMapDetail(geoItems[0]);
  }else{
@@ -539,7 +564,7 @@ async function loadInatGeography(taxonId,placeId,country,group,selectedName){
  if(!mapResponse.ok)throw new Error(`Map data HTTP ${mapResponse.status}`);
  const mapData=await mapResponse.json();
  const items=mapData.results||[];
- const geoItems=items.filter(o=>o.latitude!=null&&o.longitude!=null);
+ const geoItems=items.filter(o=>getObservationCoordinates(o)!==null);
  $('#inatGeoKpis').innerHTML=`<div class="inat-kpi"><strong>${countryTotal.toLocaleString('en-US')}</strong><span>Observation ในประเทศไทย</span></div><div class="inat-kpi"><strong>${selectedTotal.toLocaleString('en-US')}</strong><span>${inatEsc(placeId?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):country==='thailand'?'ประเทศไทย':'พื้นที่ทั่วโลก')}</span></div><div class="inat-kpi"><strong>${geoItems.length}</strong><span>จุดพิกัดที่โหลดได้</span></div>`;
  renderInatObservationMap(items);
  renderInatProvinceStats(items);
