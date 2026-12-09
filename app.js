@@ -469,7 +469,7 @@ async function inatFetchTotal(taxonId,placeId,group){
  const d=await r.json();return Number(d.total_results||0);
 }
 function showInatMapDetail(o){
- const tax=o.taxon||{},photo=o.photos?.[0]||{};
+ const tax=o.taxon||{},photo=o.photos?.[0]||{},coordinates=getObservationCoordinates(o);
  const host=$('#inatMapDetail');if(!host)return;
  const img=photo.url?photo.url.replace(/square\.(jpg|jpeg|png)$/i,'medium.$1'):'';
  const detail=`https://www.inaturalist.org/observations/${encodeURIComponent(o.id)}`;
@@ -518,7 +518,8 @@ function renderInatObservationMap(items){
  inatObservationLayer.clearLayers();
  geoItems.forEach(o=>{
   const tax=o.taxon||{};
-  const coordinates=getObservationCoordinates(o);\n  const marker=L.marker([coordinates.lat,coordinates.lng]);
+  const coordinates=getObservationCoordinates(o);
+  const marker=L.marker([coordinates.lat,coordinates.lng]);
   marker.bindTooltip(inatEsc(tax.name||'Observation'));
   marker.on('click',()=>showInatMapDetail(o));
   marker.addTo(inatObservationLayer);
