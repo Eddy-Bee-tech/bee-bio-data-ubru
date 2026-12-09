@@ -305,7 +305,7 @@ $('#referenceSearch')?.addEventListener('input',renderReferenceLibrary);$('#refe
 function refreshObserverOptions(){const list=$('#observerOptions');if(!list)return;let names=[];try{names=JSON.parse(localStorage.getItem('biodata-observers')||'[]')}catch{};if(user?.name&&!names.includes(user.name))names.unshift(user.name);list.innerHTML=[...new Set(names)].map(n=>`<option value="${esc(n)}">`).join('')}
 $('#loginForm').addEventListener('submit',e=>{e.preventDefault();const d=new FormData(e.target);user={name:String(d.get('name')).trim(),org:String(d.get('org')||'').trim()};localStorage.setItem('biodata-local-user',JSON.stringify(user));let names=[];try{names=JSON.parse(localStorage.getItem('biodata-observers')||'[]')}catch{};if(user.name&&!names.includes(user.name))names.unshift(user.name);localStorage.setItem('biodata-observers',JSON.stringify(names.slice(0,20)));refreshObserverOptions();start()});
 
-// BEE BIO-DATA 1.7.0 – iNaturalist read-only mobile explorer
+// BEE BIO-DATA 1.7.8 – Geographic Coordinate Fix
 const INAT_API='https://api.inaturalist.org/v1/observations';
 function inatEsc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function inatLicenseLabel(value){return value?inatEsc(value):'ไม่ระบุใบอนุญาต'}
@@ -534,6 +534,7 @@ function showInatMapDetail(o){
 function getObservationCoordinates(o){
  if(!o||typeof o!=='object')return null;
  const valid=(lat,lng)=>{
+  if(lat===null||lat===undefined||lng===null||lng===undefined||lat===''||lng==='')return null;
   lat=Number(lat);lng=Number(lng);
   return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180
    ? {lat,lng}:null;
@@ -542,14 +543,18 @@ function getObservationCoordinates(o){
  if(direct)return direct;
  const coords=o.geojson?.coordinates;
  if(Array.isArray(coords)&&coords.length>=2){
-  const fromGeoJSON=valid(coords[1],coords[0]);
-  if(fromGeoJSON)return fromGeoJSON;
+  const point=valid(coords[1],coords[0]);
+  if(point)return point;
+ }
+ if(Array.isArray(o.coordinates)&&o.coordinates.length>=2){
+  const point=valid(o.coordinates[1],o.coordinates[0]);
+  if(point)return point;
  }
  if(typeof o.location==='string'){
   const parts=o.location.split(',').map(x=>x.trim());
   if(parts.length===2){
-   const fromLocation=valid(parts[0],parts[1]);
-   if(fromLocation)return fromLocation;
+   const point=valid(parts[0],parts[1]);
+   if(point)return point;
   }
  }
  return null;
@@ -597,7 +602,9 @@ function renderInatProvinceStats(items){
  host.innerHTML=entries.map(([name,count])=>`<div class="inat-province-row"><div><span>${inatEsc(name)}</span><strong>${count}</strong></div><div class="inat-bar"><i style="width:${Math.max(3,count/max*100)}%"></i></div></div>`).join('');
 }
 async function loadInatGeography(taxonId,placeId,country,group,selectedName){
- const panel=$('#inatGeoPanel');if(!panel)throw new Error('ไม่พบส่วนแสดงแผนที่ กรุณาอัปเดต index.html ให้เป็นรุ่นเดียวกับ app.js');panel.hidden=false;
+ const panel=$('#inatGeoPanel');
+ if(!panel)throw new Error('ไม่พบส่วนแสดงแผนที่ กรุณาอัปเดต index.html ให้เป็นรุ่นเดียวกับ app.js');
+ panel.hidden=false;
  $('#inatGeoKpis').innerHTML='<div class="inat-kpi"><strong>กำลังคำนวณ…</strong><span>ข้อมูลระดับประเทศ</span></div><div class="inat-kpi"><strong>กำลังคำนวณ…</strong><span>พื้นที่ที่เลือก</span></div><div class="inat-kpi"><strong>กำลังโหลด…</strong><span>จุดบนแผนที่</span></div>';
  $('#inatProvinceStats').textContent='กำลังสรุปจังหวัดจากรายการ Observation…';
  $('#inatDistributionCompare').textContent='กำลังเปรียบเทียบจำนวนข้อมูล…';
@@ -605,16 +612,32 @@ async function loadInatGeography(taxonId,placeId,country,group,selectedName){
  const countryScope=country==='thailand'||placeId?countryId:'';
  const selectedScope=placeId||(country==='thailand'?countryId:'');
  const base=inatBaseObservationParams(taxonId,selectedScope,group);
- base.set('per_page','200');base.append('has[]','geo');
- const [countryTotal,selectedTotal,mapResponse]=await Promise.all([
+ base.set('per_page','200');
+ base.append('has[]','geo');
+ const [countryTotal,selectedTotal,geoResponse]=await Promise.all([
   inatFetchTotal(taxonId,countryScope,group),
   inatFetchTotal(taxonId,selectedScope,group),
   fetch(`${INAT_API}?${base.toString()}`,{headers:{Accept:'application/json'}})
  ]);
- if(!mapResponse.ok)throw new Error(`Map data HTTP ${mapResponse.status}`);
- const mapData=await mapResponse.json();
- const items=mapData.results||[];
- const geoItems=items.filter(o=>getObservationCoordinates(o)!==null);
+ if(!geoResponse.ok)throw new Error(`Map data HTTP ${geoResponse.status}`);
+ const geoData=await geoResponse.json();
+ let items=Array.isArray(geoData.results)?geoData.results:[];
+ let geoItems=items.filter(o=>getObservationCoordinates(o)!==null);
+ let fallbackUsed=false;
+ if(!items.length||!geoItems.length){
+  const fallbackParams=inatBaseObservationParams(taxonId,selectedScope,group);
+  fallbackParams.set('per_page','200');
+  const fallbackResponse=await fetch(`${INAT_API}?${fallbackParams.toString()}`,{headers:{Accept:'application/json'}});
+  if(!fallbackResponse.ok)throw new Error(`Map fallback HTTP ${fallbackResponse.status}`);
+  const fallbackData=await fallbackResponse.json();
+  const fallbackItems=Array.isArray(fallbackData.results)?fallbackData.results:[];
+  const fallbackGeo=fallbackItems.filter(o=>getObservationCoordinates(o)!==null);
+  if(fallbackGeo.length>geoItems.length||!items.length){
+   items=fallbackItems;
+   geoItems=fallbackGeo;
+   fallbackUsed=true;
+  }
+ }
  inatCurrentComparison={taxonId:String(taxonId),name:selectedName||('Taxon '+taxonId),total:selectedTotal,area:placeId?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):country==='thailand'?'ประเทศไทย':'ทั่วโลก',provinceCounts:inatProvinceCounts(geoItems)};
  renderInatSpeciesComparison();
  $('#inatGeoKpis').innerHTML=`<div class="inat-kpi"><strong>${countryTotal.toLocaleString('en-US')}</strong><span>Observation ในประเทศไทย</span></div><div class="inat-kpi"><strong>${selectedTotal.toLocaleString('en-US')}</strong><span>${inatEsc(placeId?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):country==='thailand'?'ประเทศไทย':'พื้นที่ทั่วโลก')}</span></div><div class="inat-kpi"><strong>${geoItems.length}</strong><span>จุดพิกัดที่โหลดได้</span></div>`;
@@ -623,7 +646,9 @@ async function loadInatGeography(taxonId,placeId,country,group,selectedName){
  $('#inatProvinceStats').insertAdjacentHTML('beforebegin','<p class="field-help">หมายเหตุ: สรุปจังหวัดจาก Observation ที่โหลดมาเพื่อแสดงแผนที่ (สูงสุด 200 รายการ) ไม่ใช่ยอดรวมทุก Observation ของแต่ละจังหวัด</p>');
  const pct=countryTotal?Math.min(100,selectedTotal/countryTotal*100):0;
  $('#inatDistributionCompare').innerHTML=`<div class="inat-compare-label"><span>พื้นที่ที่เลือกเทียบกับประเทศไทย</span><strong>${pct.toFixed(1)}%</strong></div><div class="inat-bar inat-compare-bar"><i style="width:${pct}%"></i></div><p>ประเทศไทย ${countryTotal.toLocaleString('en-US')} รายการ</p><p>พื้นที่ที่เลือก ${selectedTotal.toLocaleString('en-US')} รายการ</p><small>สัดส่วนนี้คำนวณจากจำนวน Observation ตามขอบเขตพื้นที่ที่ API ส่งกลับ ไม่ใช่สัดส่วนประชากรหรือความชุกของชนิดพันธุ์</small>`;
- $('#inatMapHelp').textContent=`โหลดข้อมูลสำหรับแผนที่ ${items.length} รายการ · มีพิกัด ${geoItems.length} รายการ`;
+ const missing=Math.max(0,items.length-geoItems.length);
+ const help=$('#inatMapHelp');
+ if(help)help.textContent=`โหลดข้อมูล ${items.length} รายการ · มีพิกัด ${geoItems.length} รายการ · ไม่มีพิกัด ${missing} รายการ${fallbackUsed?' · ใช้การค้นหาสำรองโดยไม่บังคับ has[]=geo':''}`;
 }
 
 async function searchINaturalist(event){
