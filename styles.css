@@ -246,3 +246,18 @@ h1,h2,p{margin-top:0}.welcome-row{display:flex;justify-content:space-between;ali
  #inatObservationMap{height:300px}
  .inat-geo-columns{grid-template-columns:1fr;gap:16px}
 }
+
+/* BEE BIO-DATA 1.7.7 – Geographic Intelligence Enhancement */
+.inat-geo-tools{display:flex;justify-content:flex-end;margin:8px 0 12px}
+.inat-geo-tools label{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;color:var(--ink)}
+.inat-geo-tools select{min-width:190px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink);font:inherit}
+.inat-species-comparison{display:grid;gap:8px;margin:12px 0}
+.inat-species-comparison .inat-province-row{padding:9px;border:1px solid var(--line);border-radius:10px;background:#fbfdfb}
+.inat-import-panel{margin-top:16px;padding:14px;border:1px solid #dce9df;border-radius:14px;background:#f8fbf8}
+.inat-import-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.inat-import-heading h3{margin:0 0 4px}.inat-import-heading p{margin:0;color:var(--muted);font-size:12px}.inat-import-heading>strong{font-size:24px;color:#176b4f}
+.inat-import-list{display:grid;gap:8px;margin:12px 0}
+.inat-import-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.inat-import-item p{margin:4px 0;font-size:12px;color:var(--muted)}.inat-import-item small{font-size:10px;color:#8a5a00}.inat-import-item a{white-space:nowrap;color:#246346;font-weight:700}
+.inat-map-detail-inner .btn{margin-top:5px}
+@media(max-width:600px){.inat-geo-tools{justify-content:stretch}.inat-geo-tools label{width:100%;display:grid}.inat-geo-tools select{width:100%}.inat-import-item{align-items:flex-start;flex-direction:column}}

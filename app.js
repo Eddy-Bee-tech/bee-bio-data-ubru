@@ -21,8 +21,8 @@ async function initProvinceOptions(){try{await loadGeoData();['survey','registry
 function selectedArea(prefix){const p=$('#'+prefix+'Province'),d=$('#'+prefix+'District'),t=$('#'+prefix+'Subdistrict');return {province:p?.selectedOptions[0]?.textContent||'',provinceCode:p?.value||'',district:d?.selectedOptions[0]?.textContent||'',districtCode:d?.value||'',subdistrict:t?.selectedOptions[0]?.textContent||'',subdistrictCode:t?.value||''}}
 function placeLabel(x){return [x.subdistrict||'',x.district||'',x.province||''].filter(Boolean).join(' / ')||x.site||x.location||''}
 
-const DB='bee-bio-data-v1',STORE='records',REGISTRY='registry',SYNC_QUEUE='syncQueue',CONFLICTS='conflicts',AUDIT='auditTrail';let db,user=null,rows=[],registryRows=[],reviewRows=[];const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(16).slice(2)}`,today=()=>new Date().toISOString().slice(0,10);
-function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,9);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});if(!r.result.objectStoreNames.contains(REGISTRY))r.result.createObjectStore(REGISTRY,{keyPath:'id'});if(!r.result.objectStoreNames.contains(REVIEWS))r.result.createObjectStore(REVIEWS,{keyPath:'id'});if(!r.result.objectStoreNames.contains(SYNC_QUEUE)){const q=r.result.createObjectStore(SYNC_QUEUE,{keyPath:'id'});q.createIndex('status','status',{unique:false});q.createIndex('createdAt','createdAt',{unique:false})}if(!r.result.objectStoreNames.contains(CONFLICTS)){const c=r.result.createObjectStore(CONFLICTS,{keyPath:'id'});c.createIndex('status','status',{unique:false})}if(!r.result.objectStoreNames.contains(AUDIT)){const a=r.result.createObjectStore(AUDIT,{keyPath:'id'});a.createIndex('occurredAt','occurredAt',{unique:false});a.createIndex('entity','entity',{unique:false});a.createIndex('actor','actor',{unique:false})}};r.onsuccess=()=>{const conn=r.result;conn.onversionchange=()=>{conn.close();if(db===conn)db=null};ok(conn)};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('ฐานข้อมูลกำลังถูกใช้งานจากแท็บอื่น กรุณาปิดแท็บ BEE BIO-DATA ที่เปิดซ้ำแล้วลองใหม่'))})}
+const DB='bee-bio-data-v1',STORE='records',REGISTRY='registry',SYNC_QUEUE='syncQueue',CONFLICTS='conflicts',AUDIT='auditTrail',EXTERNAL_IMPORTS='externalObservations';let db,user=null,rows=[],registryRows=[],reviewRows=[];const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(16).slice(2)}`,today=()=>new Date().toISOString().slice(0,10);
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,10);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});if(!r.result.objectStoreNames.contains(REGISTRY))r.result.createObjectStore(REGISTRY,{keyPath:'id'});if(!r.result.objectStoreNames.contains(REVIEWS))r.result.createObjectStore(REVIEWS,{keyPath:'id'});if(!r.result.objectStoreNames.contains(SYNC_QUEUE)){const q=r.result.createObjectStore(SYNC_QUEUE,{keyPath:'id'});q.createIndex('status','status',{unique:false});q.createIndex('createdAt','createdAt',{unique:false})}if(!r.result.objectStoreNames.contains(CONFLICTS)){const c=r.result.createObjectStore(CONFLICTS,{keyPath:'id'});c.createIndex('status','status',{unique:false})}if(!r.result.objectStoreNames.contains(AUDIT)){const a=r.result.createObjectStore(AUDIT,{keyPath:'id'});a.createIndex('occurredAt','occurredAt',{unique:false});a.createIndex('entity','entity',{unique:false});a.createIndex('actor','actor',{unique:false})};if(!r.result.objectStoreNames.contains(EXTERNAL_IMPORTS))r.result.createObjectStore(EXTERNAL_IMPORTS,{keyPath:'id'})};r.onsuccess=()=>{const conn=r.result;conn.onversionchange=()=>{conn.close();if(db===conn)db=null};ok(conn)};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('ฐานข้อมูลกำลังถูกใช้งานจากแท็บอื่น กรุณาปิดแท็บ BEE BIO-DATA ที่เปิดซ้ำแล้วลองใหม่'))})}
 async function ensureDB(){if(db&&typeof db.transaction==='function'&&db.objectStoreNames)return db;db=await openDB();return db}
 function all(){return new Promise((ok,no)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 function allAudit(){return new Promise((ok,no)=>{const r=db.transaction(AUDIT).objectStore(AUDIT).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -447,6 +447,34 @@ $('#inatSelectedTaxon')?.addEventListener('click',e=>{
 let inatObservationMap=null;
 let inatObservationLayer=null;
 let inatGeoLastItems=[];
+let inatProvinceFilter='all';
+let inatSpeciesComparisons=[];
+let inatCurrentComparison=null;
+function inatProvinceCounts(items){
+ const counts={};
+ items.forEach(o=>{const province=inatProvinceFromPlace(o.place_guess);counts[province]=(counts[province]||0)+1});
+ return counts;
+}
+function renderInatProvinceFilter(items){
+ const select=$('#inatProvinceFilter');if(!select)return;
+ const provinces=[...new Set(items.map(o=>inatProvinceFromPlace(o.place_guess)))].sort((a,b)=>a.localeCompare(b,'th'));
+ select.innerHTML='<option value="all">ทุกจังหวัด</option>'+provinces.map(p=>`<option value="${inatEsc(p)}">${inatEsc(p)}</option>`).join('');
+ if(!provinces.includes(inatProvinceFilter))inatProvinceFilter='all';
+ select.value=inatProvinceFilter;
+}
+function renderInatSpeciesComparison(){
+ const host=$('#inatSpeciesComparison');if(!host)return;
+ if(!inatSpeciesComparisons.length){host.innerHTML='<p class="field-help">เพิ่มชนิดพันธุ์จากการค้นหาแต่ละครั้ง เพื่อเปรียบเทียบจำนวน Observation</p>';return}
+ const max=Math.max(1,...inatSpeciesComparisons.map(x=>x.total));
+ host.innerHTML=inatSpeciesComparisons.map((x,i)=>`<div class="inat-province-row"><div><span>${inatEsc(x.name)}</span><strong>${Number(x.total).toLocaleString('en-US')}</strong></div><div class="inat-bar"><i style="width:${Math.max(2,x.total/max*100)}%"></i></div><button type="button" class="mini-btn" data-remove-inat-comparison="${i}">นำออก</button></div>`).join('')+'<p class="field-help">เปรียบเทียบจากยอด Observation ที่ API รายงาน ภายใต้พื้นที่ค้นหาและเงื่อนไขที่เลือกในแต่ละครั้ง</p>';
+}
+async function addCurrentInatSpeciesComparison(){
+ if(!inatCurrentComparison)return toast('กรุณาค้นหาชนิดพันธุ์ก่อน');
+ const existing=inatSpeciesComparisons.find(x=>String(x.taxonId)===String(inatCurrentComparison.taxonId));
+ if(existing)Object.assign(existing,inatCurrentComparison);else inatSpeciesComparisons.push({...inatCurrentComparison});
+ renderInatSpeciesComparison();toast('เพิ่มชนิดพันธุ์ในการเปรียบเทียบแล้ว');
+}
+
 function inatProvinceFromPlace(place){
  const raw=String(place||'').split(',').map(x=>x.trim()).filter(Boolean);
  if(!raw.length)return 'ไม่ระบุจังหวัด';
@@ -468,12 +496,38 @@ async function inatFetchTotal(taxonId,placeId,group){
  if(!r.ok)throw new Error(`HTTP ${r.status}`);
  const d=await r.json();return Number(d.total_results||0);
 }
+
+async function allExternalImports(){
+ await ensureDB();
+ return new Promise((ok,no)=>{const r=db.transaction(EXTERNAL_IMPORTS).objectStore(EXTERNAL_IMPORTS).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+}
+async function importInatObservation(o){
+ if(!o?.id)return toast('ไม่พบรหัส Observation');
+ await ensureDB();
+ const coordinates=getObservationCoordinates(o),tax=o.taxon||{},photo=o.photos?.[0]||{};
+ const item={id:'inat-'+String(o.id),externalId:String(o.id),source:'iNaturalist',sourceType:'external-public-observation',projectSurvey:false,importedAt:new Date().toISOString(),taxonId:tax.id||null,scientificName:tax.name||'',commonName:tax.preferred_common_name||'',observedOn:o.observed_on||null,observer:o.user?.login||'',placeGuess:o.place_guess||'',latitude:coordinates?.lat??null,longitude:coordinates?.lng??null,photoUrl:photo.url||'',photoLicense:photo.license_code||null,sourceUrl:'https://www.inaturalist.org/observations/'+encodeURIComponent(o.id),licenseNotice:'ตรวจสอบใบอนุญาตและเงื่อนไขของ Observation/ภาพที่หน้าต้นทางก่อนใช้ซ้ำ',rawObservation:o};
+ await new Promise((ok,no)=>{const r=db.transaction(EXTERNAL_IMPORTS,'readwrite').objectStore(EXTERNAL_IMPORTS).put(item);r.onsuccess=()=>ok();r.onerror=()=>no(r.error)});
+ try{await logAudit('import','system',item.id,'คัดเลือก Observation จาก iNaturalist เข้าคลังข้อมูลภายนอกในอุปกรณ์: '+item.scientificName,null,{source:item.source,externalId:item.externalId,projectSurvey:false})}catch(e){console.warn('External import audit failed',e)}
+ await renderExternalImportPanel();toast('บันทึก Observation ในคลังข้อมูลภายนอกของอุปกรณ์แล้ว');
+}
+async function renderExternalImportPanel(){
+ const host=$('#inatImportList'),count=$('#inatImportCount');if(!host)return;
+ const items=(await allExternalImports()).sort((a,b)=>(b.importedAt||'').localeCompare(a.importedAt||''));
+ if(count)count.textContent=items.length;
+ host.innerHTML=items.length?items.map(x=>`<article class="inat-import-item"><div><strong>${inatEsc(x.scientificName||x.commonName||x.externalId)}</strong><p>${inatEsc(x.placeGuess||'ไม่ระบุพื้นที่')} · ${inatEsc(x.observedOn||'ไม่ระบุวันที่')}</p><small>แหล่งข้อมูลภายนอก: iNaturalist · ไม่ใช่ข้อมูลสำรวจโครงการ</small></div><a href="${inatEsc(x.sourceUrl)}" target="_blank" rel="noopener noreferrer">ต้นทาง ↗</a></article>`).join(''):'<p class="field-help">ยังไม่มี Observation ที่คัดเลือกนำเข้า</p>';
+}
+async function exportExternalImports(){
+ const items=await allExternalImports();if(!items.length)return toast('ยังไม่มีข้อมูลภายนอกสำหรับส่งออก');
+ downloadBlob(JSON.stringify({schema:'BEE-BIO-DATA-EXTERNAL-OBSERVATIONS',version:1,exportedAt:new Date().toISOString(),destinationStatus:'local-export-for-university-central-database-import',records:items},null,2),'bee-bio-data-inaturalist-import-'+today()+'.json','application/json;charset=utf-8');
+ toast('ส่งออก JSON แล้ว · ยังไม่ได้ส่งขึ้น Server กลาง');
+}
+
 function showInatMapDetail(o){
  const tax=o.taxon||{},photo=o.photos?.[0]||{},coordinates=getObservationCoordinates(o);
  const host=$('#inatMapDetail');if(!host)return;
  const img=photo.url?photo.url.replace(/square\.(jpg|jpeg|png)$/i,'medium.$1'):'';
  const detail=`https://www.inaturalist.org/observations/${encodeURIComponent(o.id)}`;
- host.innerHTML=`<div class="inat-map-detail-inner">${img?`<img src="${inatEsc(img)}" alt="" loading="lazy">`:''}<div><strong>${inatEsc(tax.name||'ไม่ระบุชนิด')}</strong><p>${inatEsc(tax.preferred_common_name||'')}</p><p>📍 ${inatEsc(o.place_guess||'ไม่ระบุพื้นที่')} · ${inatEsc(o.observed_on||'ไม่ระบุวันที่')}</p><p>ผู้บันทึก: ${inatEsc(o.user?.login||'ไม่ระบุ')}</p>${coordinates?`<p>พิกัด: ${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}</p>`:''}<a href="${detail}" target="_blank" rel="noopener noreferrer">เปิด Observation ต้นทาง ↗</a></div></div>`;
+ host.innerHTML=`<div class="inat-map-detail-inner">${img?`<img src="${inatEsc(img)}" alt="" loading="lazy">`:''}<div><strong>${inatEsc(tax.name||'ไม่ระบุชนิด')}</strong><p>${inatEsc(tax.preferred_common_name||'')}</p><p>📍 ${inatEsc(o.place_guess||'ไม่ระบุพื้นที่')} · ${inatEsc(o.observed_on||'ไม่ระบุวันที่')}</p><p>ผู้บันทึก: ${inatEsc(o.user?.login||'ไม่ระบุ')}</p>${coordinates?`<p>พิกัด: ${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}</p>`:''}<a href="${detail}" target="_blank" rel="noopener noreferrer">เปิด Observation ต้นทาง ↗</a><p><button type="button" class="btn pale" data-import-inat="${inatEsc(o.id)}">เลือกนำเข้าในคลังข้อมูลภายนอก</button></p><small>ข้อมูลนี้มาจาก iNaturalist ไม่ใช่ข้อมูลสำรวจของโครงการ</small></div></div>`;
 }
 // iNaturalist API may expose coordinates as latitude/longitude, GeoJSON [longitude, latitude],
 // or a location string formatted as "latitude,longitude".
@@ -505,42 +559,37 @@ function renderInatObservationMap(items){
  panel.hidden=false;
  const geoItems=items.filter(o=>getObservationCoordinates(o)!==null);
  inatGeoLastItems=geoItems;
+ renderInatProvinceFilter(geoItems);
+ const visibleItems=inatProvinceFilter==='all'?geoItems:geoItems.filter(o=>inatProvinceFromPlace(o.place_guess)===inatProvinceFilter);
  const mapHost=$('#inatObservationMap');
- if(!window.L||!mapHost){
-  mapHost.innerHTML='<div class="inat-map-unavailable">ไม่สามารถโหลดแผนที่ได้ กรุณาเชื่อมต่ออินเทอร์เน็ต</div>';
-  return;
- }
+ if(!window.L||!mapHost){if(mapHost)mapHost.innerHTML='<div class="inat-map-unavailable">ไม่สามารถโหลดแผนที่ได้ กรุณาเชื่อมต่ออินเทอร์เน็ต</div>';return}
  if(!inatObservationMap){
   inatObservationMap=L.map(mapHost,{scrollWheelZoom:false}).setView([15.2,101],6);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(inatObservationMap);
   inatObservationLayer=L.layerGroup().addTo(inatObservationMap);
  }
  inatObservationLayer.clearLayers();
- geoItems.forEach(o=>{
-  const tax=o.taxon||{};
-  const coordinates=getObservationCoordinates(o);
+ visibleItems.forEach(o=>{
+  const tax=o.taxon||{},coordinates=getObservationCoordinates(o);
   const marker=L.marker([coordinates.lat,coordinates.lng]);
   marker.bindTooltip(inatEsc(tax.name||'Observation'));
   marker.on('click',()=>showInatMapDetail(o));
   marker.addTo(inatObservationLayer);
  });
- if(geoItems.length){
-  const bounds=L.latLngBounds(geoItems.map(o=>{const c=getObservationCoordinates(o);return [c.lat,c.lng]}));
+ if(visibleItems.length){
+  const bounds=L.latLngBounds(visibleItems.map(o=>{const c=getObservationCoordinates(o);return [c.lat,c.lng]}));
   inatObservationMap.fitBounds(bounds,{padding:[24,24],maxZoom:13});
-  showInatMapDetail(geoItems[0]);
+  showInatMapDetail(visibleItems[0]);
  }else{
   inatObservationMap.setView([15.2,101],6);
-  $('#inatMapDetail').textContent='ไม่มี Observation ที่เปิดเผยพิกัด จึงไม่สามารถแสดงหมุดบนแผนที่ได้';
+  const detail=$('#inatMapDetail');if(detail)detail.textContent='ไม่มี Observation ที่ตรงกับจังหวัดที่เลือก';
  }
  setTimeout(()=>inatObservationMap.invalidateSize(),250);
- $('#inatMapHelp').textContent=`แสดง ${geoItems.length} จุดจากข้อมูลตัวอย่างสูงสุด ${items.length} Observation ที่ดึงมา`;
+ const help=$('#inatMapHelp');if(help)help.textContent=`แสดง ${visibleItems.length} จุดจาก ${geoItems.length} จุดที่มีพิกัดจริง · ${inatProvinceFilter==='all'?'ทุกจังหวัด':inatProvinceFilter}`;
 }
+
 function renderInatProvinceStats(items){
- const counts={};
- items.forEach(o=>{
-  const p=inatProvinceFromPlace(o.place_guess);
-  counts[p]=(counts[p]||0)+1;
- });
+ const counts=inatProvinceCounts(items);
  const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,12);
  const host=$('#inatProvinceStats');
  if(!entries.length){host.textContent='ไม่มีข้อมูลตำแหน่งเพียงพอสำหรับสรุปจังหวัด';return}
@@ -566,6 +615,8 @@ async function loadInatGeography(taxonId,placeId,country,group,selectedName){
  const mapData=await mapResponse.json();
  const items=mapData.results||[];
  const geoItems=items.filter(o=>getObservationCoordinates(o)!==null);
+ inatCurrentComparison={taxonId:String(taxonId),name:selectedName||('Taxon '+taxonId),total:selectedTotal,area:placeId?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):country==='thailand'?'ประเทศไทย':'ทั่วโลก',provinceCounts:inatProvinceCounts(geoItems)};
+ renderInatSpeciesComparison();
  $('#inatGeoKpis').innerHTML=`<div class="inat-kpi"><strong>${countryTotal.toLocaleString('en-US')}</strong><span>Observation ในประเทศไทย</span></div><div class="inat-kpi"><strong>${selectedTotal.toLocaleString('en-US')}</strong><span>${inatEsc(placeId?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):country==='thailand'?'ประเทศไทย':'พื้นที่ทั่วโลก')}</span></div><div class="inat-kpi"><strong>${geoItems.length}</strong><span>จุดพิกัดที่โหลดได้</span></div>`;
  renderInatObservationMap(items);
  renderInatProvinceStats(items);
@@ -650,6 +701,13 @@ async function searchINaturalist(event){
  }finally{btn.disabled=false;btn.textContent='ค้นหาข้อมูลจาก iNaturalist'}
 }
 $('#inatSearchForm')?.addEventListener('submit',searchINaturalist);
+$('#inatMapDetail')?.addEventListener('click',e=>{const btn=e.target.closest('[data-import-inat]');if(!btn)return;const observation=inatGeoLastItems.find(o=>String(o.id)===String(btn.dataset.importInat));if(observation)importInatObservation(observation)});
+$('#inatProvinceFilter')?.addEventListener('change',e=>{inatProvinceFilter=e.target.value;renderInatObservationMap(inatGeoLastItems)});
+$('#inatAddSpeciesComparison')?.addEventListener('click',addCurrentInatSpeciesComparison);
+$('#inatSpeciesComparison')?.addEventListener('click',e=>{const btn=e.target.closest('[data-remove-inat-comparison]');if(!btn)return;inatSpeciesComparisons.splice(Number(btn.dataset.removeInatComparison),1);renderInatSpeciesComparison()});
+$('#inatExportImports')?.addEventListener('click',exportExternalImports);
+renderExternalImportPanel().catch(e=>console.warn('External import panel unavailable',e));
+
 async function start(){await initProvinceOptions();if(!user){$('#login').classList.remove('hidden');$('#app').classList.add('hidden');return}$('#login').classList.add('hidden');$('#app').classList.remove('hidden');await logAudit('login','system','local-session','เข้าสู่ระบบโปรไฟล์บนอุปกรณ์');show('dashboard')}
 ['dashProvince','dashDistrict','dashFrom','dashTo'].forEach(id=>$('#'+id)?.addEventListener('change',()=>{if(id==='dashProvince')renderDashboardFilters();refresh()}));$('#clearDashFilters')?.addEventListener('click',()=>{['dashProvince','dashDistrict'].forEach(id=>{if($('#'+id))$('#'+id).value='all'});['dashFrom','dashTo'].forEach(id=>{if($('#'+id))$('#'+id).value=''});renderDashboardFilters();refresh()});
 $('#surveyForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=new FormData(f),category=d.get('category');if(category==='plant'&&!String(d.get('plantName')||'').trim())return toast('กรุณาระบุชื่อพืช');const area=selectedArea('survey'),province=area.province,district=area.district,subdistrict=area.subdistrict;const v={id:uid(),category,province,provinceCode:area.provinceCode,district,districtCode:area.districtCode,subdistrict,subdistrictCode:area.subdistrictCode,site:[subdistrict,district,province].filter(Boolean).join(' / '),round:Number(d.get('round')),date:d.get('date'),observer:String(d.get('observer')).trim(),group:d.get('group'),species:String(d.get('species')||'').trim(),speciesIdentificationStatus:'pending',count:Number(d.get('count')||0),behavior:d.get('behavior'),hostPlant:d.get('hostPlant'),foodSourceType:d.get('foodSourceType')||'',foodSourceDetail:String(d.get('foodSourceDetail')||'').trim(),plantName:String(d.get('plantName')||'').trim(),scientificName:d.get('scientificName'),flowering:d.get('flowering'),plantNotes:d.get('plantNotes'),habitat:d.get('habitat'),weather:d.get('weather'),lat:d.get('lat')?Number(d.get('lat')):null,lng:d.get('lng')?Number(d.get('lng')):null,notes:d.get('notes'),referenceImage:(d.get('referenceImageId')?{id:d.get('referenceImageId'),label:d.get('referenceImageLabel'),scientificName:d.get('referenceImageScientific'),asset:d.get('referenceImageAsset'),source:d.get('referenceImageSource'),license:d.get('referenceImageLicense'),matchNote:d.get('referenceMatchNote')}:null),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),version:1,syncStatus:'pending',qcStatus:'draft'};try{await ensureDB();await put(v);try{await enqueueSync('record',v.id)}catch(syncErr){console.warn('Sync queue unavailable:',syncErr)}try{await logAudit('create','record',v.id,'บันทึกข้อมูลสำรวจ: '+labelOf(v),null,{category:v.category,province:v.province,district:v.district,subdistrict:v.subdistrict,observer:v.observer})}catch(auditErr){console.warn('Audit log unavailable:',auditErr)}f.reset();f.elements.date.value=today();f.elements.observer.value=user.name;clearSelectedReference();await refresh();toast('บันทึกข้อมูลในอุปกรณ์แล้ว');show('records')}catch(err){toast('บันทึกไม่สำเร็จ: '+err.message)}});
