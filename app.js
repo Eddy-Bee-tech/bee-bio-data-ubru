@@ -359,16 +359,104 @@ $('#inatClearPlace')?.addEventListener('click',()=>{
  $('#inatPlaceResults').classList.add('hidden');
  $('#inatPlaceHelp').textContent='ค้นหาทั่วประเทศไทย';
 });
+let inatSelectedTaxon=null;
+let inatTaxonTimer=null;
+let inatTaxonRequest=0;
+function normalizeTaxonResults(payload){
+ if(Array.isArray(payload))return payload;
+ if(Array.isArray(payload?.results))return payload.results;
+ if(Array.isArray(payload?.taxa))return payload.taxa;
+ return [];
+}
+function renderTaxonSuggestions(items){
+ const box=$('#inatTaxonSuggestions'),help=$('#inatTaxonHelp');
+ if(!box)return;
+ if(!items.length){
+  box.innerHTML='<div class="inat-taxon-empty">ไม่พบชื่อชนิดที่ตรงกัน ลองค้นด้วยชื่อวิทยาศาสตร์ภาษาอังกฤษ</div>';
+  box.classList.remove('hidden');
+  if(help)help.textContent='ไม่พบรายการแนะนำจาก iNaturalist';
+  return;
+ }
+ box.innerHTML=items.slice(0,10).map(t=>{
+  const name=t.name||'ไม่ทราบชื่อ',common=t.preferred_common_name||'',rank=t.rank||'taxon';
+  const group=t.iconic_taxon_name||t.iconic_taxon?.name||'';
+  const photo=t.default_photo?.medium_url||t.default_photo?.url||'';
+  return `<button type="button" class="inat-taxon-option" data-taxon-id="${Number(t.id)}" data-taxon-name="${inatEsc(name)}" data-taxon-rank="${inatEsc(rank)}" data-taxon-common="${inatEsc(common)}">
+   ${photo?`<img src="${inatEsc(photo)}" alt="" loading="lazy">`:'<span class="inat-taxon-option-icon">🔎</span>'}
+   <span class="inat-taxon-option-text"><strong>${inatEsc(name)}</strong>${common?`<small>${inatEsc(common)}</small>`:''}<small>${inatEsc(rank)}${group?' · '+inatEsc(group):''}</small></span>
+   <span class="inat-taxon-option-arrow">เลือก</span>
+  </button>`;
+ }).join('');
+ box.classList.remove('hidden');
+ if(help)help.textContent='เลือกชื่อวิทยาศาสตร์ที่ตรงกับสิ่งมีชีวิตที่ต้องการค้นหา';
+}
+async function searchINaturalistTaxa(query){
+ const box=$('#inatTaxonSuggestions'),help=$('#inatTaxonHelp');
+ if(!box)return;
+ const requestId=++inatTaxonRequest;
+ if(!query.trim()){box.classList.add('hidden');box.innerHTML='';return}
+ if(help)help.textContent='กำลังค้นหาชื่อชนิดใน iNaturalist…';
+ try{
+  const url=`https://api.inaturalist.org/v1/taxa/autocomplete?q=${encodeURIComponent(query)}&per_page=10&is_active=true`;
+  const response=await fetch(url,{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error(`HTTP ${response.status}`);
+  const items=normalizeTaxonResults(await response.json());
+  if(requestId!==inatTaxonRequest)return;
+  renderTaxonSuggestions(items);
+ }catch(error){
+  if(requestId!==inatTaxonRequest)return;
+  box.innerHTML='<div class="inat-taxon-empty">ค้นหาชื่อชนิดไม่สำเร็จ กรุณาลองใหม่</div>';
+  box.classList.remove('hidden');
+  if(help)help.textContent='ไม่สามารถเชื่อมต่อ Taxonomy API ได้';
+ }
+}
+$('#inatQuery')?.addEventListener('input',e=>{
+ clearTimeout(inatTaxonTimer);
+ inatSelectedTaxon=null;
+ $('#inatTaxonId').value='';
+ $('#inatSelectedTaxon').classList.add('hidden');
+ const value=e.target.value;
+ inatTaxonTimer=setTimeout(()=>searchINaturalistTaxa(value),400);
+});
+$('#inatTaxonSuggestions')?.addEventListener('click',e=>{
+ const button=e.target.closest('[data-taxon-id]');
+ if(!button)return;
+ inatSelectedTaxon={
+  id:button.dataset.taxonId,
+  name:button.dataset.taxonName,
+  rank:button.dataset.taxonRank,
+  common:button.dataset.taxonCommon
+ };
+ $('#inatTaxonId').value=inatSelectedTaxon.id;
+ $('#inatQuery').value=inatSelectedTaxon.name;
+ const selected=$('#inatSelectedTaxon');
+ selected.innerHTML=`<span><strong>${inatEsc(inatSelectedTaxon.name)}</strong>${inatSelectedTaxon.common?` · ${inatEsc(inatSelectedTaxon.common)}`:''} <small>(${inatEsc(inatSelectedTaxon.rank)})</small></span><button type="button" id="inatClearTaxon" aria-label="ล้างชนิดที่เลือก">เปลี่ยน</button>`;
+ selected.classList.remove('hidden');
+ $('#inatTaxonSuggestions').classList.add('hidden');
+ $('#inatTaxonHelp').textContent=`เลือกชนิดแล้ว · Taxon ID: ${inatSelectedTaxon.id}`;
+});
+$('#inatSelectedTaxon')?.addEventListener('click',e=>{
+ if(e.target.closest('#inatClearTaxon')){
+  inatSelectedTaxon=null;$('#inatTaxonId').value='';
+  $('#inatSelectedTaxon').classList.add('hidden');
+  $('#inatQuery').focus();
+  $('#inatTaxonHelp').textContent='พิมพ์ชื่อชนิด แล้วเลือกชื่อวิทยาศาสตร์จากรายการแนะนำ';
+ }
+});
 async function searchINaturalist(event){
  event?.preventDefault();
  const query=$('#inatQuery')?.value.trim();if(!query)return toast('กรุณาระบุชื่อสิ่งมีชีวิต');
+ const taxonId=$('#inatTaxonId')?.value;
+ if(!taxonId){
+  $('#inatTaxonHelp').textContent='กรุณาเลือกชื่อชนิดจากรายการแนะนำก่อนค้นหา';
+  $('#inatQuery').focus();
+  if(!$('#inatTaxonSuggestions').classList.contains('hidden')){}else searchINaturalistTaxa(query);
+  return;
+ }
  const btn=$('#inatSearchBtn'),status=$('#inatStatus'),host=$('#inatResults');
- btn.disabled=true;btn.textContent='กำลังค้นหา…';status.textContent='กำลังเชื่อมต่อ iNaturalist';host.innerHTML='';
+ btn.disabled=true;btn.textContent='กำลังค้นหา…';status.textContent=`กำลังค้นหา ${inatSelectedTaxon?.name||query} ใน iNaturalist`;host.innerHTML='';
  try{
-  // For taxon searches use taxon_name, not q. iNaturalist documents q
-  // primarily for notes/tags/locality text and it can behave unexpectedly
-  // when combined with geographic filters.
-  const params=new URLSearchParams({taxon_name:query,per_page:$('#inatLimit').value,order:'desc',order_by:'observed_on'});
+  const params=new URLSearchParams({taxon_id:taxonId,per_page:$('#inatLimit').value,order:'desc',order_by:'observed_on'});
   params.append('has[]','photos');
   params.append('has[]','geo');
   const group=$('#inatGroup').value;
@@ -377,11 +465,12 @@ async function searchINaturalist(event){
   if(country==='thailand')params.set('place_id','6967');
   const selectedPlace=$('#inatPlaceId')?.value;
   if(selectedPlace)params.set('place_id',selectedPlace);
-  const response=await fetch(`${INAT_API}?${params.toString()}`,{headers:{Accept:'application/json'}});
+  const url=`${INAT_API}?${params.toString()}`;
+  const response=await fetch(url,{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error(`บริการตอบกลับสถานะ ${response.status}`);
   const data=await response.json();
   renderInatResults(data.results||[]);
-  status.textContent=`พบ ${data.total_results??(data.results||[]).length} รายการ · แสดง ${data.results?.length||0} รายการแรก${selectedPlace?' ในพื้นที่ที่เลือก':country==='thailand'?' ในประเทศไทย':' ทั่วโลก'}`;
+  status.textContent=`พบ ${data.total_results??(data.results||[]).length} รายการ · แสดง ${data.results?.length||0} รายการแรก · ${inatSelectedTaxon?.name||query} · ${selectedPlace?'พื้นที่ที่เลือก':country==='thailand'?'ประเทศไทย':'ทั่วโลก'}`;
  }catch(error){
   status.textContent='ไม่สามารถเชื่อมต่อ iNaturalist ได้ในขณะนี้';
   host.innerHTML=`<div class="card inat-empty">เกิดข้อผิดพลาด: ${inatEsc(error.message)}<br>โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</div>`;

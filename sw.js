@@ -1,4 +1,4 @@
-const CACHE='bee-bio-data-v1-7-1-area-beta';
+const CACHE='bee-bio-data-v1-7-3-advanced-species-beta';
 const CORE=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png'];
 const SPECIES=['honeybee','native-bee','stingless-bee','butterfly','hoverfly','forage-plant'].flatMap(n=>[`./assets/species/${n}-photo.webp`,`./assets/species/${n}-illustration.webp`]);
 const FOOD=['natural-floral-food','pollen','nectar','sugar-syrup','pollen-substitute','forage-plants'].map(n=>`./assets/bee-food/${n}.webp`);

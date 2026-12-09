@@ -123,6 +123,12 @@
  <div class="card inat-search-card">
   <form id="inatSearchForm" class="inat-search-form">
    <label>ชื่อสิ่งมีชีวิต / ชื่อวิทยาศาสตร์<input id="inatQuery" type="search" placeholder="เช่น Apis, butterfly, ผีเสื้อ" required maxlength="100"></label>
+   <div class="inat-taxon-picker">
+    <div class="inat-taxon-suggestions hidden" id="inatTaxonSuggestions"></div>
+    <input type="hidden" id="inatTaxonId" value="">
+    <div class="inat-selected-taxon hidden" id="inatSelectedTaxon"></div>
+    <p class="field-help" id="inatTaxonHelp">พิมพ์ชื่อชนิด แล้วเลือกชื่อวิทยาศาสตร์จากรายการแนะนำเพื่อค้นหาให้ตรงชนิด</p>
+   </div>
    <div class="inat-filter-row">
     <label>กลุ่มสิ่งมีชีวิต<select id="inatGroup"><option value="">ทุกกลุ่ม</option><option value="Insecta">แมลง</option><option value="Plantae">พืช</option><option value="Animalia">สัตว์</option><option value="Fungi">เห็ดรา</option></select></label>
     <label>จำนวนผลลัพธ์<select id="inatLimit"><option value="12">12 รายการ</option><option value="20" selected>20 รายการ</option><option value="30">30 รายการ</option></select></label>

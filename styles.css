@@ -191,3 +191,18 @@ h1,h2,p{margin-top:0}.welcome-row{display:flex;justify-content:space-between;ali
 .inat-place-empty{padding:10px;color:#66756c;font-size:.9rem}
 .inat-area-filter .field-help{margin:0}
 @media(min-width:700px){.inat-area-filter{grid-template-columns:1fr 1fr}.inat-area-filter .inat-place-results,.inat-area-filter .field-help,.inat-area-filter #inatClearPlace{grid-column:1/-1}}
+
+/* Advanced Species Search / Taxon picker */
+.inat-taxon-picker{position:relative;display:grid;gap:8px;margin-top:8px}
+.inat-taxon-suggestions{display:grid;gap:5px;max-height:320px;overflow:auto;border:1px solid var(--line,#dbe5df);border-radius:14px;padding:6px;background:var(--card,#fff);box-shadow:0 8px 24px rgba(20,50,35,.08)}
+.inat-taxon-option{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:10px;padding:9px;text-align:left;background:transparent;color:inherit;font:inherit;min-height:62px}
+.inat-taxon-option:hover,.inat-taxon-option:active{background:#edf6f0}
+.inat-taxon-option img,.inat-taxon-option-icon{width:48px;height:48px;flex:0 0 48px;border-radius:9px;object-fit:cover;background:#edf4ef;display:grid;place-items:center}
+.inat-taxon-option-text{display:grid;gap:2px;min-width:0;flex:1}
+.inat-taxon-option-text strong{font-size:.96rem;overflow-wrap:anywhere}
+.inat-taxon-option-text small{font-size:.78rem;color:var(--muted,#68776f)}
+.inat-taxon-option-arrow{font-size:.78rem;color:#28704f;font-weight:700}
+.inat-taxon-empty{padding:12px;color:var(--muted,#68776f);font-size:.9rem}
+.inat-selected-taxon{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:12px;background:#eaf5ee;color:#245d43;font-size:.9rem}
+.inat-selected-taxon small{color:#587565}
+.inat-selected-taxon button{border:0;background:transparent;color:#245d43;font-weight:700;padding:6px}
