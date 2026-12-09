@@ -522,7 +522,7 @@ function renderInatProvinceStats(items){
  host.innerHTML=entries.map(([name,count])=>`<div class="inat-province-row"><div><span>${inatEsc(name)}</span><strong>${count}</strong></div><div class="inat-bar"><i style="width:${Math.max(3,count/max*100)}%"></i></div></div>`).join('');
 }
 async function loadInatGeography(taxonId,placeId,country,group,selectedName){
- const panel=$('#inatGeoPanel');panel.hidden=false;
+ const panel=$('#inatGeoPanel');if(!panel)throw new Error('ไม่พบส่วนแสดงแผนที่ กรุณาอัปเดต index.html ให้เป็นรุ่นเดียวกับ app.js');panel.hidden=false;
  $('#inatGeoKpis').innerHTML='<div class="inat-kpi"><strong>กำลังคำนวณ…</strong><span>ข้อมูลระดับประเทศ</span></div><div class="inat-kpi"><strong>กำลังคำนวณ…</strong><span>พื้นที่ที่เลือก</span></div><div class="inat-kpi"><strong>กำลังโหลด…</strong><span>จุดบนแผนที่</span></div>';
  $('#inatProvinceStats').textContent='กำลังสรุปจังหวัดจากรายการ Observation…';
  $('#inatDistributionCompare').textContent='กำลังเปรียบเทียบจำนวนข้อมูล…';
@@ -595,9 +595,10 @@ async function searchINaturalist(event){
   try{
    await loadInatGeography(taxonId,placeId,country,group,inatSelectedTaxon?.name||query);
   }catch(geoError){
-   $('#inatGeoPanel').hidden=false;
-   $('#inatGeoKpis').textContent='ไม่สามารถโหลดข้อมูลแผนที่และสถิติพื้นที่ได้';
-   $('#inatMapDetail').textContent=`ข้อผิดพลาดส่วนแผนที่: ${geoError.message}`;
+   const geoPanel=$('#inatGeoPanel');
+   if(geoPanel)geoPanel.hidden=false;
+   if($('#inatGeoKpis'))$('#inatGeoKpis').textContent='ไม่สามารถโหลดข้อมูลแผนที่และสถิติพื้นที่ได้';
+   if($('#inatMapDetail'))$('#inatMapDetail').textContent=`ข้อผิดพลาดส่วนแผนที่: ${geoError.message}`;
   }
   const total=Number(finalData?.total_results||0);
   const areaLabel=selectedPlace?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):placeId?'ประเทศไทย':'ทั่วโลก';

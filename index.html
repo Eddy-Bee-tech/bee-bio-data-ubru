@@ -146,6 +146,17 @@
   <p class="field-help">ค้นหาข้อมูลสาธารณะผ่าน iNaturalist API · ต้องเชื่อมต่ออินเทอร์เน็ต</p>
  </div>
  <div class="inat-status" id="inatStatus" role="status" aria-live="polite">กรอกชื่อสิ่งมีชีวิตเพื่อเริ่มค้นหา</div>
+ <section class="inat-geo-panel card" id="inatGeoPanel" hidden>
+  <div class="card-heading"><div><h2>Geographic Biodiversity Explorer</h2><p>แผนที่และการกระจายตัวจาก Observation ที่ค้นพบ</p></div></div>
+  <div class="inat-geo-kpis" id="inatGeoKpis"></div>
+  <div class="inat-map-wrap"><div id="inatObservationMap" role="application" aria-label="แผนที่จุด Observation"></div></div>
+  <p class="field-help" id="inatMapHelp">เลือกหมุดบนแผนที่เพื่อดูรายละเอียด Observation</p>
+  <div class="inat-geo-columns">
+   <div><h3>จำนวน Observation แยกตามจังหวัด</h3><div id="inatProvinceStats" class="inat-province-stats"></div></div>
+   <div><h3>เปรียบเทียบการกระจายตัว</h3><div id="inatDistributionCompare" class="inat-distribution-compare"></div></div>
+  </div>
+  <div id="inatMapDetail" class="inat-map-detail" aria-live="polite">เลือกจุดบนแผนที่เพื่อดูรายละเอียด</div>
+ </section>
  <div class="inat-results" id="inatResults"></div>
  <div class="inat-footer">ข้อมูลจาก iNaturalist · ภาพถ่ายและข้อมูลแต่ละรายการอาจมีใบอนุญาตแตกต่างกัน โปรดตรวจสอบที่หน้าต้นทางก่อนนำไปใช้</div>
 </section>
