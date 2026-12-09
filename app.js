@@ -450,27 +450,60 @@ async function searchINaturalist(event){
  if(!taxonId){
   $('#inatTaxonHelp').textContent='กรุณาเลือกชื่อชนิดจากรายการแนะนำก่อนค้นหา';
   $('#inatQuery').focus();
-  if(!$('#inatTaxonSuggestions').classList.contains('hidden')){}else searchINaturalistTaxa(query);
+  if($('#inatTaxonSuggestions').classList.contains('hidden'))searchINaturalistTaxa(query);
   return;
  }
  const btn=$('#inatSearchBtn'),status=$('#inatStatus'),host=$('#inatResults');
- btn.disabled=true;btn.textContent='กำลังค้นหา…';status.textContent=`กำลังค้นหา ${inatSelectedTaxon?.name||query} ใน iNaturalist`;host.innerHTML='';
+ btn.disabled=true;btn.textContent='กำลังค้นหา…';status.textContent='กำลังค้นหาชนิดและพื้นที่ที่เลือก';host.innerHTML='';
  try{
-  const params=new URLSearchParams({taxon_id:taxonId,per_page:$('#inatLimit').value,order:'desc',order_by:'observed_on'});
-  params.append('has[]','photos');
-  params.append('has[]','geo');
-  const group=$('#inatGroup').value;
-  if(group)params.append('iconic_taxa[]',group);
   const country=$('#inatCountry')?.value;
-  if(country==='thailand')params.set('place_id','6967');
   const selectedPlace=$('#inatPlaceId')?.value;
-  if(selectedPlace)params.set('place_id',selectedPlace);
-  const url=`${INAT_API}?${params.toString()}`;
-  const response=await fetch(url,{headers:{Accept:'application/json'}});
-  if(!response.ok)throw new Error(`บริการตอบกลับสถานะ ${response.status}`);
-  const data=await response.json();
-  renderInatResults(data.results||[]);
-  status.textContent=`พบ ${data.total_results??(data.results||[]).length} รายการ · แสดง ${data.results?.length||0} รายการแรก · ${inatSelectedTaxon?.name||query} · ${selectedPlace?'พื้นที่ที่เลือก':country==='thailand'?'ประเทศไทย':'ทั่วโลก'}`;
+  const placeId=selectedPlace||(country==='thailand'?'6967':'');
+  const group=$('#inatGroup').value;
+  const limit=$('#inatLimit').value;
+  // Keep the selected taxon and geographic scope fixed. Fallback relaxes
+  // only photo/geolocation requirements, never silently broadens the area.
+  const tiers=[
+   {label:'มีภาพถ่ายและพิกัด',filters:['photos','geo']},
+   {label:'มีภาพถ่าย (ไม่บังคับพิกัด)',filters:['photos']},
+   {label:'ข้อมูลทั้งหมดในพื้นที่ (ไม่บังคับภาพและพิกัด)',filters:[]}
+  ];
+  let finalData=null,usedTier=null,attempts=[];
+  for(const tier of tiers){
+   const params=new URLSearchParams({taxon_id:taxonId,per_page:limit,order:'desc',order_by:'observed_on'});
+   if(placeId)params.set('place_id',placeId);
+   if(group)params.append('iconic_taxa[]',group);
+   tier.filters.forEach(f=>params.append('has[]',f));
+   const url=`${INAT_API}?${params.toString()}`;
+   status.textContent=`กำลังค้นหา ${inatSelectedTaxon?.name||query} · ${tier.label}`;
+   const response=await fetch(url,{headers:{Accept:'application/json'}});
+   if(!response.ok)throw new Error(`บริการตอบกลับสถานะ ${response.status}`);
+   const data=await response.json();
+   attempts.push({label:tier.label,total:Number(data.total_results||0)});
+   if((data.results||[]).length){
+    finalData=data;usedTier=tier;break;
+   }
+   finalData=data;usedTier=tier;
+  }
+  renderInatResults(finalData?.results||[]);
+  const total=Number(finalData?.total_results||0);
+  const areaLabel=selectedPlace?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):placeId?'ประเทศไทย':'ทั่วโลก';
+  if((finalData?.results||[]).length){
+   const relaxed=usedTier!==tiers[0];
+   status.textContent=`พบ ${total} รายการ · แสดง ${(finalData.results||[]).length} รายการแรก · ${inatSelectedTaxon?.name||query} · ${areaLabel}${relaxed?' · '+usedTier.label:''}`;
+   if(relaxed){
+    const note=document.createElement('div');
+    note.className='card inat-fallback-note';
+    note.textContent=`ไม่พบข้อมูลที่มีทั้งภาพและพิกัด ระบบจึงขยายเงื่อนไขเป็น “${usedTier.label}” โดยยังคงชนิดพันธุ์และพื้นที่เดิม`;
+    host.prepend(note);
+   }
+  }else{
+   status.textContent=`ไม่พบ Observation · ${inatSelectedTaxon?.name||query} · ${areaLabel}`;
+   const diagnostic=document.createElement('div');
+   diagnostic.className='card inat-fallback-note';
+   diagnostic.innerHTML='<strong>ตรวจสอบเงื่อนไขการค้นหาแล้ว 3 ระดับ</strong><ul>'+attempts.map(a=>`<li>${inatEsc(a.label)}: ${a.total} รายการ</li>`).join('')+'</ul><p>ระบบยังคงชนิดพันธุ์และพื้นที่ที่เลือกไว้ ไม่ได้ขยายไปค้นหาพื้นที่อื่นโดยอัตโนมัติ</p><p>หากต้องการเปรียบเทียบ ให้เปลี่ยนพื้นที่เป็นประเทศไทยหรือทั่วโลกแล้วค้นหาอีกครั้ง</p>';
+   host.prepend(diagnostic);
+  }
  }catch(error){
   status.textContent='ไม่สามารถเชื่อมต่อ iNaturalist ได้ในขณะนี้';
   host.innerHTML=`<div class="card inat-empty">เกิดข้อผิดพลาด: ${inatEsc(error.message)}<br>โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</div>`;

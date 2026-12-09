@@ -206,3 +206,8 @@ h1,h2,p{margin-top:0}.welcome-row{display:flex;justify-content:space-between;ali
 .inat-selected-taxon{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:12px;background:#eaf5ee;color:#245d43;font-size:.9rem}
 .inat-selected-taxon small{color:#587565}
 .inat-selected-taxon button{border:0;background:transparent;color:#245d43;font-weight:700;padding:6px}
+
+/* Smart Search fallback diagnostics */
+.inat-fallback-note{padding:14px 16px;margin:10px 0;border-left:4px solid #d69b35;background:#fff9ec;color:#51432c;line-height:1.55}
+.inat-fallback-note ul{margin:8px 0;padding-left:22px}
+.inat-fallback-note p{margin:8px 0 0}
