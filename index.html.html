@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103f32"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><title>BEE BIO-DATA 1.7.7 Geographic Intelligence</title>
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="brand-mark">🐝</span><div><strong>BEE BIO-DATA</strong><small>University Biodiversity Information Platform</small></div></div><div class="top-status"><span class="status-dot"></span><span id="net">กำลังตรวจสอบ...</span></div></header>
+<main>
+<section id="login" class="login-wrap">
+ <div class="login-card"><div class="eyebrow">FIELD RESEARCH PLATFORM</div><h1>เริ่มต้นสำรวจความหลากหลายทางชีวภาพ</h1><p>เข้าสู่ระบบด้วยโปรไฟล์ท้องถิ่นเพื่อทดลองบันทึกข้อมูลบนอุปกรณ์นี้</p>
+ <form id="loginForm"><label>ชื่อผู้ใช้งาน<input name="name" required placeholder="เช่น PUNPUN"></label><label>หน่วยงาน / สังกัด<input name="org" placeholder="เช่น UBRU"></label><button class="btn primary full">เข้าสู่ระบบ <span>→</span></button></form>
+ <div class="login-note">ข้อมูลรุ่น Beta จัดเก็บในอุปกรณ์นี้ด้วย IndexedDB · ยังไม่เชื่อมต่อ Cloud</div></div>
+ <div class="login-art"><div class="art-orbit">🌼</div><div class="art-bee">🐝</div><h2>Explore · Record · Conserve</h2><p>สำรวจวันนี้ เพื่อข้อมูลอนุรักษ์ในวันหน้า</p></div>
+</section>
+<div id="app" class="hidden">
+<nav class="main-nav" aria-label="เมนูหลัก">
+ <button data-view="dashboard" class="active"><span>▦</span> ภาพรวม</button>
+ <button data-view="survey"><span>✚</span> บันทึกสำรวจ</button>
+ <button data-view="records"><span>▤</span> ข้อมูลสำรวจ</button>
+ <button data-view="registry"><span>🌱</span> ทะเบียนชนิดพันธุ์</button>
+ <button data-view="references"><span>🖼</span> คลังภาพอ้างอิง</button>
+ <button data-view="inat"><span>🌐</span> iNaturalist</button>
+ <button data-view="reports"><span>▧</span> รายงานวิจัย</button>
+ <button data-view="audit"><span>◷</span> ประวัติกิจกรรม</button>
+ <button data-view="settings"><span>⚙</span> จัดการข้อมูล</button>
+</nav>
+<section id="dashboard" class="view">
+ <div class="welcome-row dashboard-hero"><div><div class="eyebrow">BEE BIO-DATA · RESEARCH INTELLIGENCE</div><h1>ภาพรวมความหลากหลายทางชีวภาพ</h1><p id="welcome">ยินดีต้อนรับสู่ BEE BIO-DATA</p></div><button class="btn primary" data-go="survey">＋ บันทึกสำรวจใหม่</button></div>
+ <div class="card dashboard-filters"><div class="card-heading"><div><h2>ตัวกรองภาพรวม</h2><p>เลือกพื้นที่และช่วงเวลาสำหรับวิเคราะห์ข้อมูลสำรวจ</p></div><span class="soft-tag">Dashboard filters</span></div><div class="dashboard-filter-grid"><label>จังหวัด<select id="dashProvince"><option value="all">ทุกจังหวัด</option></select></label><label>อำเภอ<select id="dashDistrict"><option value="all">ทุกอำเภอ</option></select></label><label>ตั้งแต่วันที่<input type="date" id="dashFrom"></label><label>ถึงวันที่<input type="date" id="dashTo"></label><button type="button" class="btn pale" id="clearDashFilters">ล้างตัวกรอง</button></div><p class="field-help" id="dashFilterSummary">กำลังแสดงข้อมูลทั้งหมด</p></div>
+ <div class="stats">
+  <article class="stat-card stat-total"><div class="stat-icon">▤</div><div><b id="total">0</b><span>ระเบียนทั้งหมด</span></div><small>All records</small></article>
+  <article class="stat-card stat-poll"><div class="stat-icon">🐝</div><div><b id="poll">0</b><span>ระเบียนสำรวจผึ้ง / แมลงผสมเกสร</span></div><small>Pollinators</small></article>
+  <article class="stat-card stat-plant"><div class="stat-icon">🌿</div><div><b id="plants">0</b><span>ระเบียนสำรวจพืชอาหารผึ้ง</span></div><small>Forage plants</small></article>
+  <article class="stat-card stat-sites"><div class="stat-icon">⌖</div><div><b id="sites">0</b><span>พื้นที่สำรวจ</span></div><small>Survey sites</small></article>
+ </div>
+ <div class="stats research-stats">
+  <article class="stat-card"><div class="stat-icon">🧬</div><div><b id="registryTotal">0</b><span>ทะเบียนชนิดพันธุ์</span></div><small>Registry</small></article>
+  <article class="stat-card"><div class="stat-icon">🔎</div><div><b id="reviewTotal">0</b><span>ประวัติผู้เชี่ยวชาญ</span></div><small>Expert reviews</small></article>
+  <article class="stat-card"><div class="stat-icon">⏳</div><div><b id="pendingTotal">0</b><span>รอตรวจสอบ</span></div><small>Pending</small></article>
+  <article class="stat-card"><div class="stat-icon">✓</div><div><b id="verifiedTotal">0</b><span>ยืนยันชนิดแล้ว</span></div><small>Verified</small></article>
+ </div>
+ <div class="dashboard-grid">
+  <article class="card chart-card"><div class="card-heading"><div><h2>สัดส่วนข้อมูลสำรวจ</h2><p>จำแนกตามกลุ่มข้อมูลที่บันทึก</p></div><span class="soft-tag">Overview</span></div><div class="donut-layout"><div id="donut" class="donut"><div class="donut-center"><b id="donutTotal">0</b><span>รายการ</span></div></div><div class="legend"><div><i class="legend-dot poll"></i><span>ผึ้ง / แมลงผสมเกสร</span><b id="legendPoll">0</b></div><div><i class="legend-dot plant"></i><span>พืชอาหารผึ้ง</span><b id="legendPlant">0</b></div></div></div></article>
+  <article class="card chart-card"><div class="card-heading"><div><h2>กิจกรรมการบันทึก</h2><p>จำนวนระเบียนแยกตามเดือน</p></div><span class="soft-tag">6 เดือนล่าสุด</span></div><div id="monthChart" class="month-chart" aria-label="กราฟจำนวนข้อมูลรายเดือน"></div></article>
+ </div>
+ <div class="dashboard-analytics-grid">
+  <article class="card chart-card"><div class="card-heading"><div><h2>สัดส่วนกลุ่มสิ่งมีชีวิต</h2><p>จำนวนระเบียนแยกตามกลุ่มที่สำรวจ</p></div><span class="soft-tag">Organism groups</span></div><div id="organismGroupChart" class="analytics-bars"></div></article>
+  <article class="card chart-card"><div class="card-heading"><div><h2>กิจกรรมของผู้สำรวจ</h2><p>จำนวนระเบียนแยกตามผู้บันทึก</p></div><span class="soft-tag">Observer activity</span></div><div id="observerActivityChart" class="analytics-bars"></div></article>
+ </div>
+ <div class="dashboard-analytics-grid spatial-quality-grid"><article class="card chart-card"><div class="card-heading"><div><h2>การกระจายตัวของจุดสำรวจ</h2><p>แสดงตำแหน่งจากพิกัด GPS ที่บันทึกไว้</p></div><span class="soft-tag">Spatial overview</span></div><div id="surveySpatialPlot" class="spatial-plot"><div id="biodiversityMap" class="biodiversity-map" role="application" aria-label="แผนที่จุดสำรวจความหลากหลายทางชีวภาพ"></div><div id="mapMarkerVerification" class="map-marker-verification" aria-live="polite">กำลังตรวจสอบหมุดบนแผนที่</div></div><div class="spatial-legend"><span><i class="poll-dot"></i>ผึ้ง / แมลงผสมเกสร</span><span><i class="plant-dot"></i>พืชอาหารผึ้ง</span></div><p class="field-help" id="spatialSummary">กำลังเตรียมแผนที่จุดสำรวจ</p></article><article class="card chart-card"><div class="card-heading"><div><h2>คุณภาพและความครบถ้วนของข้อมูล</h2><p>ตรวจสอบฟิลด์สำคัญของระเบียนสำรวจ</p></div><span class="soft-tag">Data quality</span></div><div id="dataQualityPanel" class="quality-list"></div></article></div>
+ <div class="lower-grid">
+  <article class="card"><div class="card-heading"><div><h2>รายการล่าสุด</h2><p>ข้อมูลสำรวจที่บันทึกล่าสุด</p></div><button class="text-btn" data-go="records">ดูทั้งหมด →</button></div><div id="recentList" class="recent-list"></div></article>
+  <article class="card storage-card"><div class="card-heading"><div><h2>สถานะระบบ</h2><p>การจัดเก็บข้อมูลในอุปกรณ์</p></div><span class="live-pill"><i></i> Local</span></div><div class="storage-number"><b id="storageCount">0</b><span>รายการใน IndexedDB</span></div><div class="storage-track"><i id="storageBar"></i></div><p id="userLabel" class="storage-user">ผู้ใช้งาน: -</p><div class="storage-foot"><span id="storageMode">พร้อมบันทึกในอุปกรณ์</span><span id="cloudLabel">Cloud ยังไม่เชื่อมต่อ</span></div></article>
+  <article class="card dashboard-audit-card"><div class="card-heading"><div><h2>กิจกรรมล่าสุด</h2><p>ประวัติการเปลี่ยนแปลงข้อมูล</p></div><button class="text-btn" data-go="audit">ดูประวัติทั้งหมด →</button></div><div id="dashboardAudit" class="dashboard-audit"></div></article>
+ </div>
+</section>
+<section id="audit" class="view hidden"><div class="page-heading"><div class="eyebrow">DATA GOVERNANCE</div><h1>ประวัติกิจกรรมและการตรวจสอบย้อนหลัง</h1><p>บันทึกผู้ดำเนินการ เวลา ประเภทกิจกรรม และรายละเอียดก่อน–หลังการเปลี่ยนแปลง</p></div><div class="card audit-tools"><div><b id="auditTotal">0</b><span>รายการประวัติ</span></div><input id="auditSearch" type="search" placeholder="ค้นหาผู้ใช้ กิจกรรม หรือรหัสข้อมูล"><select id="auditAction"><option value="all">ทุกกิจกรรม</option><option value="create">สร้างข้อมูล</option><option value="update">แก้ไขข้อมูล</option><option value="delete">ลบข้อมูล</option><option value="review">ตรวจสอบโดยผู้เชี่ยวชาญ</option><option value="resolve">จัดการ Conflict</option><option value="sync">จำลองซิงก์</option><option value="import">นำเข้าข้อมูล</option></select><button id="refreshAudit" class="btn pale">รีเฟรช</button></div><div id="auditList" class="audit-list"></div></section>
+<section id="survey" class="view hidden">
+ <div class="page-heading"><div class="eyebrow">FIELD DATA COLLECTION</div><h1>แบบฟอร์มสำรวจรวม</h1><p>บันทึกข้อมูลผึ้ง แมลงผสมเกสร และพืชอาหารผึ้งในแบบฟอร์มเดียว</p></div>
+ <form id="surveyForm" class="card form-card">
+  <input type="hidden" name="referenceImageId" id="selectedReferenceId"><input type="hidden" name="referenceImageLabel" id="selectedReferenceLabel"><input type="hidden" name="referenceImageScientific" id="selectedReferenceScientific"><input type="hidden" name="referenceImageAsset" id="selectedReferenceAsset"><input type="hidden" name="referenceImageSource" id="selectedReferenceSource"><input type="hidden" name="referenceImageLicense" id="selectedReferenceLicense"><input type="hidden" name="referenceMatchNote" id="selectedReferenceMatchNote">
+  <div class="reference-selected-box" id="selectedReferenceBox"><img id="selectedReferenceThumb" class="selected-reference-thumb hidden" alt="ภาพอ้างอิงที่เลือก"><div><b>ภาพอ้างอิงที่เลือก</b><p id="selectedReferenceText">ยังไม่ได้เลือกภาพอ้างอิง</p><label class="reference-match-label">ผลการเปรียบเทียบ<select id="referenceMatchSelect"><option value="">ยังไม่ระบุ</option><option value="ลักษณะใกล้เคียง">ลักษณะใกล้เคียง</option><option value="ยังไม่แน่ใจ">ยังไม่แน่ใจ</option><option value="ไม่พบในคลังภาพ">ไม่พบในคลังภาพ</option></select></label></div><button type="button" class="btn pale" data-go="references">เลือกภาพจากคลัง</button></div>
+  <div class="form-section-title"><span>01</span><div><h2>ข้อมูลการสำรวจ</h2><p>ระบุพื้นที่ รอบสำรวจ และผู้บันทึก</p></div></div>
+  <div class="form-grid"><label>ประเภทข้อมูล<select name="category" id="category"><option value="pollinator">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง</option></select></label><label>จังหวัด<select name="province" id="surveyProvince" required><option value="">-- เลือกจังหวัด --</option></select></label><label>อำเภอ<select name="district" id="surveyDistrict" required disabled><option value="">-- เลือกอำเภอ --</option></select></label><label>ตำบล<select name="subdistrict" id="surveySubdistrict" required disabled><option value="">-- เลือกตำบล --</option></select></label><label>รอบสำรวจ<select name="round"><option value="1">รอบที่ 1</option><option value="2">รอบที่ 2</option><option value="3">รอบที่ 3</option></select></label><label>วันที่สำรวจ<input name="date" type="date" required></label><label>ชื่อผู้สำรวจ<input name="observer" list="observerOptions" required placeholder="เลือกหรือพิมพ์ชื่อผู้สำรวจ"><datalist id="observerOptions"></datalist></label></div>
+  <div id="pollFields"><div class="form-section-title"><span>02</span><div><h2>ข้อมูลผึ้งและแมลงผสมเกสร</h2><p>บันทึกชนิด จำนวน และพฤติกรรมที่พบ</p></div></div><div class="form-grid"><label>กลุ่มสิ่งมีชีวิต<select name="group" id="organismGroup"><option>ผึ้งพันธุ์</option><option>ผึ้งพื้นเมือง</option><option>ผึ้งชันโรง</option><option>ผึ้งป่า</option><option>แมลงผสมเกสรอื่น ๆ</option></select></label>
+  <div id="groupPreview" class="group-preview visual-species-preview" aria-live="polite">
+   <div class="species-pair"><figure><img id="groupPhoto" src="assets/species/honeybee-photo.webp" alt="ภาพถ่ายตัวอย่างผึ้งพันธุ์"><figcaption>ภาพถ่ายตัวอย่าง</figcaption></figure><figure><img id="groupIllustration" src="assets/species/honeybee-illustration.webp" alt="ภาพวาดประกอบผึ้งพันธุ์"><figcaption>ภาพวาดวิทยาศาสตร์</figcaption></figure></div>
+   <div class="species-copy"><span class="preview-kicker">ภาพตัวอย่างประกอบการบันทึก</span><strong id="groupPreviewTitle">ผึ้งพันธุ์</strong><p id="groupPreviewDescription">ตัวอย่างผึ้งเลี้ยงในรัง ใช้ประกอบการเลือกกลุ่มสิ่งมีชีวิต</p><small id="speciesScientific">ชื่อวิทยาศาสตร์: ยังไม่ระบุชนิด</small><small>ภาพประกอบเพื่อช่วยจำแนกเบื้องต้น ไม่ใช้ยืนยันชนิดทางอนุกรมวิธาน</small></div>
+  </div><label>ชื่อชนิด / ชื่อที่ใช้เรียก<input name="species" id="speciesInput" list="speciesOptions" placeholder="เช่น Apis cerana หรือ Tetragonula sp."><datalist id="speciesOptions"><option value="Apis cerana"><option value="Apis dorsata"><option value="Tetragonula sp."><option value="ผีเสื้อ"><option value="แมลงวันดอกไม้"><option value="พืชอาหารผึ้ง ไม่ทราบชนิด"></datalist></label><label>จำนวนที่พบ<input name="count" type="number" min="0" value="1"></label><label>พฤติกรรมที่สังเกต<select name="behavior"><option value="">-- เลือกพฤติกรรม --</option><option>เก็บเกสร</option><option>ดูดน้ำหวาน</option><option>เก็บยางไม้</option><option>บินผ่าน / สำรวจดอกไม้</option><option>ผสมเกสร</option><option>เกาะพัก</option><option>ทำรัง</option><option>อื่น ๆ / ไม่แน่ใจ</option></select></label><label class="span-2">พืชที่พบการเข้าหา<input name="hostPlant" list="hostPlantOptions" placeholder="เลือกหรือพิมพ์ชื่อพืช"><datalist id="hostPlantOptions"><option value="ดอกทานตะวัน"><option value="งา"><option value="ลำไย"><option value="มะม่วง"><option value="มะพร้าว"><option value="กะเพรา"><option value="โหระพา"><option value="ดาวเรือง"><option value="พืชป่าท้องถิ่น"></datalist></label></div></div>
+  <div id="plantFields" class="hidden"><div class="form-section-title"><span>02</span><div><h2>ข้อมูลพืชอาหารผึ้ง</h2><p>บันทึกชนิดพืชและสถานะการออกดอก</p></div></div><div class="form-grid"><label>ชื่อพืช<select id="plantNameSelect" aria-label="เลือกชื่อพืช"><option value="">-- เลือกชื่อพืชทั้งหมด --</option><option value="ทานตะวัน">ทานตะวัน</option><option value="งา">งา</option><option value="ลำไย">ลำไย</option><option value="มะม่วง">มะม่วง</option><option value="มะพร้าว">มะพร้าว</option><option value="กะเพรา">กะเพรา</option><option value="โหระพา">โหระพา</option><option value="ดาวเรือง">ดาวเรือง</option><option value="ยูคาลิปตัส">ยูคาลิปตัส</option><option value="กระถิน">กระถิน</option><option value="อื่น ๆ">อื่น ๆ (พิมพ์ชื่อพืชเอง)</option><option value="พืชอาหารผึ้ง ไม่ทราบชนิด">พืชอาหารผึ้ง ไม่ทราบชนิด</option></select><input type="hidden" name="plantName" id="plantNameValue"><input id="plantNameOther" class="hidden plant-other-input" type="text" placeholder="พิมพ์ชื่อพืชอื่น ๆ"></label><label>ชื่อวิทยาศาสตร์<input name="scientificName" list="plantScientificOptions" placeholder="เลือกหรือพิมพ์ชื่อวิทยาศาสตร์"><datalist id="plantScientificOptions"><option value="Helianthus annuus"><option value="Sesamum indicum"><option value="Dimocarpus longan"><option value="Mangifera indica"><option value="Cocos nucifera"><option value="Ocimum tenuiflorum"><option value="Ocimum basilicum"><option value="Tagetes erecta"><option value="Eucalyptus spp."><option value="Acacia spp."></datalist></label><label>สถานะการออกดอก<select name="flowering"><option>ออกดอก</option><option>ติดดอกบางส่วน</option><option>ไม่ออกดอก</option><option>ไม่ทราบ</option></select></label><label>ลักษณะ / หมายเหตุ<select name="plantNotes"><option value="">-- เลือกลักษณะ --</option><option>ดอกเดี่ยว</option><option>ดอกช่อ</option><option>มีน้ำหวาน</option><option>มีละอองเรณูมาก</option><option>ไม้ยืนต้น</option><option>ไม้พุ่ม</option><option>ไม้ล้มลุก</option><option>อื่น ๆ / ไม่ระบุ</option></select></label></div></div>
+  <div class="form-section-title"><span>🍯</span><div><h2>แหล่งอาหารผึ้ง (Bee Food Visual Guide)</h2><p>เลือกประเภทอาหารหรือแหล่งอาหารที่พบ พร้อมภาพตัวอย่างประกอบการบันทึก</p></div></div>
+  <div class="food-guide card-soft">
+   <div class="form-grid food-grid">
+    <label>ประเภทอาหารผึ้ง / แหล่งอาหาร<select name="foodSourceType" id="foodSourceType"><option value="">-- เลือกประเภทอาหารผึ้ง --</option><option value="natural-floral-food">อาหารธรรมชาติจากดอกไม้</option><option value="pollen">เกสรดอกไม้</option><option value="nectar">น้ำหวานจากดอกไม้</option><option value="sugar-syrup">อาหารเสริม เช่น น้ำเชื่อม</option><option value="pollen-substitute">อาหารโปรตีนทดแทนเกสร</option><option value="forage-plants">พืชอาหารผึ้งและพืชแหล่งเกสร</option></select></label>
+    <label>รายละเอียด / ชนิดอาหารที่พบ<input name="foodSourceDetail" id="foodSourceDetail" list="foodDetailOptions" placeholder="เช่น เกสรสีเหลือง น้ำเชื่อม 1:1 หรือดอกทานตะวัน"><datalist id="foodDetailOptions"><option value="เกสรดอกไม้สีเหลือง"><option value="เกสรดอกไม้สีส้ม"><option value="เกสรดอกไม้สีขาว"><option value="น้ำหวานจากดอกไม้"><option value="น้ำเชื่อม 1:1"><option value="น้ำเชื่อม 2:1"><option value="โปรตีนก้อนทดแทนเกสร"><option value="ดอกทานตะวัน"><option value="งา"><option value="ลำไย"><option value="มะม่วง"><option value="กะเพรา"><option value="โหระพา"></datalist></label>
+   </div>
+   <div id="foodPreview" class="food-preview" aria-live="polite"><img id="foodPreviewImage" src="assets/bee-food/natural-floral-food.webp" alt="ตัวอย่างอาหารธรรมชาติจากดอกไม้"><div><span class="preview-kicker">ภาพตัวอย่างประกอบการบันทึก</span><strong id="foodPreviewTitle">อาหารธรรมชาติจากดอกไม้</strong><p id="foodPreviewDescription">ผึ้งเก็บทรัพยากรอาหารจากดอกไม้ ทั้งน้ำหวานและละอองเรณู</p><small>ภาพประกอบเพื่อช่วยบันทึกภาคสนาม ไม่ใช้ยืนยันองค์ประกอบทางโภชนาการหรือชนิดพืช</small></div></div>
+   <p class="food-note">หมายเหตุ: เลือกได้ 1 ประเภทต่อระเบียน หากพบหลายประเภท ให้บันทึกแยกเป็นหลายระเบียนเพื่อให้วิเคราะห์ข้อมูลได้ชัดเจน</p>
+  </div>
+  <div class="form-section-title"><span>03</span><div><h2>ตำแหน่งและสภาพแวดล้อม</h2><p>พิกัดช่วยให้วิเคราะห์ข้อมูลเชิงพื้นที่ได้</p></div></div>
+  <div class="form-grid"><label>ประเภทถิ่นอาศัย<select name="habitat"><option value="">-- เลือกถิ่นอาศัย --</option><option>สวนเกษตร</option><option>พื้นที่ป่า</option><option>พื้นที่ชุมชน</option><option>พื้นที่เกษตรผสมผสาน</option><option>สวนผลไม้</option><option>พื้นที่ริมแหล่งน้ำ</option><option>พื้นที่เปิด / ทุ่งหญ้า</option><option>อื่น ๆ</option></select></label><label>สภาพอากาศขณะสำรวจ<select name="weather"><option value="">-- เลือกสภาพอากาศ --</option><option>แดดจัด</option><option>แดดรำไร</option><option>มีเมฆบางส่วน</option><option>ครึ้มฟ้าครึ้มฝน</option><option>ฝนตก</option><option>ลมแรง</option><option>ไม่ระบุ</option></select></label><label>ละติจูด<input name="lat" type="number" step="any" placeholder="GPS latitude"></label><label>ลองจิจูด<input name="lng" type="number" step="any" placeholder="GPS longitude"></label></div><button type="button" class="btn pale" id="gps">⌖ ใช้ตำแหน่งปัจจุบัน</button><label>สภาพแวดล้อม / หมายเหตุเพิ่มเติม<textarea name="notes" rows="3" placeholder="บันทึกสภาพพื้นที่ อากาศ หรือข้อสังเกตเพิ่มเติม"></textarea></label>
+  <div class="form-actions"><span class="offline-hint">● บันทึกลงอุปกรณ์ได้ แม้ไม่มีอินเทอร์เน็ต</span><button class="btn primary">บันทึกข้อมูลสำรวจ <span>→</span></button></div>
+ </form>
+</section>
+<section id="records" class="view hidden"><div class="page-heading"><div class="eyebrow">OBSERVATION REGISTER</div><h1>ข้อมูลสำรวจ</h1><p>ค้นหา กรอง และตรวจสอบรายการที่บันทึกไว้ในอุปกรณ์</p></div><div class="card records-tools"><input id="searchRecords" type="search" placeholder="ค้นหาชื่อชนิด พื้นที่ หรือผู้สำรวจ"><select id="filter"><option value="all">ทุกประเภท</option><option value="pollinator">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง</option></select></div><div id="recordList"></div></section>
+<section id="references" class="view hidden">
+ <div class="page-heading"><div class="eyebrow">VISUAL REFERENCE LIBRARY</div><h1>คลังภาพอ้างอิงและช่วยเปรียบเทียบ</h1><p>ค้นหาภาพประกอบผึ้ง แมลงผสมเกสร พืชอาหารผึ้ง และทรัพยากรอาหาร เพื่อใช้เทียบเคียงเบื้องต้น</p></div>
+ <div class="card reference-warning"><b>ข้อควรทราบด้านหลักฐาน</b><p>ภาพในคลังรุ่น Beta เป็นภาพประกอบ/ภาพจำลองที่สร้างขึ้นเพื่อช่วยเรียนรู้ ไม่ใช่ภาพถ่ายตัวอย่างจริง และไม่ใช้ยืนยันชนิดทางอนุกรมวิธาน ภาพอ้างอิงจะถูกบันทึกแยกจากภาพถ่ายหลักฐานภาคสนาม</p></div>
+ <div class="card reference-tools"><input id="referenceSearch" type="search" placeholder="ค้นหาชื่อสามัญ ชื่อวิทยาศาสตร์ หรือคำสำคัญ"><select id="referenceFilter"><option value="all">ทุกหมวด</option><option value="pollinator">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง</option><option value="food">ทรัพยากรอาหารผึ้ง</option></select></div>
+ <div id="referenceGrid" class="reference-grid"></div>
+ <div class="card reference-provenance"><h2>แหล่งที่มาและสิทธิ์การใช้งาน</h2><p>ภาพประกอบในชุดนี้เป็นภาพที่สร้างด้วย AI สำหรับต้นแบบ BEE BIO-DATA โดย OpenAI Image Generation และจัดเก็บเป็นไฟล์ภายในแอป ไม่ได้ดึงภาพจากเว็บไซต์ภายนอก จึงไม่มี URL ต้นฉบับหรือข้อมูลผู้ถ่ายภาพจริง</p><p>สถานะสิทธิ์: ภาพสร้างขึ้นเพื่อประกอบการพัฒนาระบบ โปรดตรวจสอบเงื่อนไขบริการและสิทธิ์การใช้งานที่เกี่ยวข้องก่อนเผยแพร่หรือใช้เชิงพาณิชย์ ภาพไม่ใช่ภาพ specimen ที่ผ่านการตรวจสอบโดยผู้เชี่ยวชาญ</p></div>
+</section>
+<section id="registry" class="view hidden">
+ <div class="page-heading"><div class="eyebrow">CUSTOM SPECIES & RARE PLANT REGISTRY</div><h1>ทะเบียนชนิดพันธุ์และพืชหายาก</h1><p>เพิ่มข้อมูลสิ่งมีชีวิตและพืชอาหารผึ้ง พร้อมภาพถ่ายหลักฐานและรหัสตัวอย่างสำหรับตรวจสอบย้อนหลัง</p></div>
+ <form id="registryForm" class="card form-card">
+  <div class="form-section-title"><span>01</span><div><h2>เพิ่มรายการใหม่</h2><p>เลือกประเภทและกรอกข้อมูลเท่าที่ทราบ สามารถเว้นชื่อวิทยาศาสตร์ไว้ก่อนได้</p></div></div>
+  <div class="form-grid">
+   <label>รหัสตัวอย่าง (สร้างอัตโนมัติ)<input name="specimenCode" id="specimenCode" readonly></label>
+   <label>ประเภททะเบียน<select name="entryType" id="registryType"><option value="species">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง / พืชหายาก</option></select></label>
+   <label>ชื่อสามัญ / ชื่อท้องถิ่น<input name="commonName" required placeholder="เช่น ผึ้งโพรงป่าขนาดเล็ก"></label>
+   <label>ชื่อวิทยาศาสตร์ (ถ้าทราบ)<input name="scientificName" placeholder="เช่น Apis ... หรือเว้นว่างไว้"></label>
+   <label>สถานะการจำแนก<select name="identificationStatus"><option value="pending">รอตรวจสอบ</option><option value="suspected">สงสัยว่าเป็นชนิดที่ยังไม่อยู่ในทะเบียน</option><option value="verified">ยืนยันชนิดแล้ว</option><option value="unknown">ยังไม่ทราบชนิด</option></select></label>
+   <label>จังหวัด<select name="province" id="registryProvince" required><option value="">-- เลือกจังหวัด --</option></select></label><label>อำเภอ<select name="district" id="registryDistrict" required disabled><option value="">-- เลือกอำเภอ --</option></select></label><label>ตำบล<select name="subdistrict" id="registrySubdistrict" required disabled><option value="">-- เลือกตำบล --</option></select></label><label>หมู่บ้าน / พื้นที่ / แหล่งที่พบ<input name="location" placeholder="ระบุหมู่บ้านหรือจุดสำรวจเพิ่มเติม"></label>
+   <label>ผู้บันทึก<input name="observer" placeholder="ชื่อผู้สำรวจ"></label>
+   <label class="span-2">ลักษณะเด่น / ข้อมูลประกอบ<textarea name="description" rows="3" placeholder="ลักษณะภายนอก สี ขนาด พฤติกรรม ลักษณะดอก หรือข้อมูลที่ช่วยตรวจสอบ"></textarea></label>
+   <label class="span-2">หมายเหตุ / แหล่งอ้างอิง<textarea name="notes" rows="2" placeholder="รายละเอียดเพิ่มเติม แหล่งข้อมูล หรือผู้เชี่ยวชาญที่ควรตรวจสอบ"></textarea></label>
+   <label class="span-2">ภาพถ่ายหลักฐาน (สูงสุด 5 ภาพ)<input type="file" id="specimenPhotos" accept="image/*" capture="environment" multiple><small class="field-help">ถ่ายภาพด้วยกล้องหรือเลือกจากอุปกรณ์ ภาพจะถูกย่อขนาดและเก็บไว้ในอุปกรณ์</small></label><div class="span-2 ai-assist-note"><b>ผู้ช่วยบันทึกจากภาพ (Image Assist)</b><p>ระบบจะบันทึกวันเวลา ผู้บันทึก และข้อมูลพื้นที่ที่กรอกไว้ให้โดยอัตโนมัติ ส่วนการจำแนกชนิดจากภาพด้วย AI ยังไม่เปิดใช้งานในรุ่นนี้ เพราะยังไม่มีโมเดลประมวลผลภาพที่ติดตั้งในเครื่องหรือเชื่อมต่อเซิร์ฟเวอร์</p><div id="imageAssistStatus" class="field-help">ยังไม่ได้เลือกภาพ</div></div>
+   <div class="span-2 evidence-preview-wrap"><div id="evidencePreview" class="evidence-preview"><p class="empty-evidence">ยังไม่ได้เลือกภาพถ่าย</p></div></div>
+  </div>
+  <div class="form-actions"><span class="offline-hint">● จัดเก็บในอุปกรณ์และใช้งานได้แบบ Offline</span><button class="btn primary">บันทึกเข้าทะเบียน <span>→</span></button></div>
+ </form>
+ <div class="card registry-list-card"><div class="card-heading"><div><h2>รายการในทะเบียน</h2><p>รายการที่เพิ่มในอุปกรณ์นี้</p></div><span class="soft-tag" id="registryCount">0 รายการ</span></div>
+  <div class="records-tools"><input id="registrySearch" type="search" placeholder="ค้นหาชื่อชนิด ชื่อวิทยาศาสตร์ หรือพื้นที่"><select id="registryFilter"><option value="all">ทุกประเภท</option><option value="species">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง / พืชหายาก</option><option value="pending">รอตรวจสอบ</option><option value="verified">ยืนยันชนิดแล้ว</option></select></div>
+  <div id="registryList" class="registry-list"></div>
+ </div>
+</section>
+<section id="inat" class="view hidden">
+ <div class="page-heading"><div class="eyebrow">GLOBAL BIODIVERSITY DATA</div><h1>iNaturalist Explorer</h1><p>ค้นหาและสำรวจข้อมูลสิ่งมีชีวิตสาธารณะจาก iNaturalist</p></div>
+ <div class="card inat-search-card">
+  <form id="inatSearchForm" class="inat-search-form">
+   <label>ชื่อสิ่งมีชีวิต / ชื่อวิทยาศาสตร์<input id="inatQuery" type="search" placeholder="เช่น Apis, butterfly, ผีเสื้อ" required maxlength="100"></label>
+   <div class="inat-taxon-picker">
+    <div class="inat-taxon-suggestions hidden" id="inatTaxonSuggestions"></div>
+    <input type="hidden" id="inatTaxonId" value="">
+    <div class="inat-selected-taxon hidden" id="inatSelectedTaxon"></div>
+    <p class="field-help" id="inatTaxonHelp">พิมพ์ชื่อชนิด แล้วเลือกชื่อวิทยาศาสตร์จากรายการแนะนำเพื่อค้นหาให้ตรงชนิด</p>
+   </div>
+   <div class="inat-filter-row">
+    <label>กลุ่มสิ่งมีชีวิต<select id="inatGroup"><option value="">ทุกกลุ่ม</option><option value="Insecta">แมลง</option><option value="Plantae">พืช</option><option value="Animalia">สัตว์</option><option value="Fungi">เห็ดรา</option></select></label>
+    <label>จำนวนผลลัพธ์<select id="inatLimit"><option value="12">12 รายการ</option><option value="20" selected>20 รายการ</option><option value="30">30 รายการ</option></select></label>
+   </div>
+   <div class="inat-area-filter">
+    <label>พื้นที่ค้นหา<select id="inatCountry"><option value="">ทั่วโลก</option><option value="thailand" selected>ประเทศไทย</option></select></label>
+    <label>จังหวัด / พื้นที่<input id="inatPlaceQuery" type="search" placeholder="เช่น Ubon Ratchathani / อุบลราชธานี" autocomplete="off"></label>
+    <div class="inat-place-results hidden" id="inatPlaceResults"></div>
+    <p class="field-help" id="inatPlaceHelp">เลือกประเทศไทยเป็นค่าเริ่มต้น หรือค้นหาจังหวัด/พื้นที่เพื่อจำกัดผลลัพธ์</p>
+    <input type="hidden" id="inatPlaceId" value="">
+    <button type="button" class="btn pale" id="inatClearPlace">ล้างพื้นที่ย่อย</button>
+   </div>
+   <button class="btn primary full" id="inatSearchBtn" type="submit">ค้นหาข้อมูลจาก iNaturalist</button>
+  </form>
+  <p class="field-help">ค้นหาข้อมูลสาธารณะผ่าน iNaturalist API · ต้องเชื่อมต่ออินเทอร์เน็ต</p>
+ </div>
+ <div class="inat-status" id="inatStatus" role="status" aria-live="polite">กรอกชื่อสิ่งมีชีวิตเพื่อเริ่มค้นหา</div>
+ <section class="inat-geo-panel card" id="inatGeoPanel" hidden>
+  <div class="card-heading"><div><h2>Geographic Biodiversity Explorer</h2><p>แผนที่และการกระจายตัวจาก Observation ที่ค้นพบ</p></div></div>
+  <div class="inat-geo-kpis" id="inatGeoKpis"></div>
+  <div class="inat-geo-tools"><label>กรองหมุดตามจังหวัด
+   <select id="inatProvinceFilter"><option value="all">ทุกจังหวัด</option></select>
+  </label></div>
+  <div class="inat-map-wrap"><div id="inatObservationMap" role="application" aria-label="แผนที่จุด Observation"></div></div>
+  <p class="field-help" id="inatMapHelp">เลือกหมุดบนแผนที่เพื่อดูรายละเอียด Observation</p>
+  <div class="inat-geo-columns">
+   <div><h3>จำนวน Observation แยกตามจังหวัด</h3><div id="inatProvinceStats" class="inat-province-stats"></div></div>
+   <div><h3>เปรียบเทียบการกระจายตัว</h3>
+     <div id="inatDistributionCompare" class="inat-distribution-compare"></div>
+     <h3 style="margin-top:18px">เปรียบเทียบชนิดพันธุ์จากการค้นหา</h3>
+     <div id="inatSpeciesComparison" class="inat-species-comparison"></div></div>
+  </div>
+  <div id="inatMapDetail" class="inat-map-detail" aria-live="polite">เลือกจุดบนแผนที่เพื่อดูรายละเอียด</div>
+  <section class="inat-import-panel">
+   <div class="inat-import-heading"><div><h3>คลัง Observation ที่คัดเลือกไว้</h3>
+    <p>จัดเก็บแยกจากข้อมูลสำรวจภาคสนามในอุปกรณ์นี้</p></div><strong id="inatImportCount">0</strong></div>
+   <div id="inatImportList" class="inat-import-list"><p class="field-help">ยังไม่มี Observation ที่คัดเลือกนำเข้า</p></div>
+   <button type="button" class="btn pale" id="inatExportImports">ส่งออก Observation เป็น JSON</button>
+   <p class="field-help">ส่งออกเป็นไฟล์เพื่อเตรียมนำเข้าฐานข้อมูลมหาวิทยาลัย ยังไม่มีการซิงก์ขึ้น Server โดยตรง</p>
+  </section>
+ </section>
+ <div class="inat-results" id="inatResults"></div>
+ <div class="inat-footer">ข้อมูลจาก iNaturalist · ภาพถ่ายและข้อมูลแต่ละรายการอาจมีใบอนุญาตแตกต่างกัน โปรดตรวจสอบที่หน้าต้นทางก่อนนำไปใช้</div>
+</section>
+<section id="reports" class="view hidden">
+ <div class="page-heading"><div class="eyebrow">RESEARCH REPORTS & CENTRAL DATA READINESS</div><h1>รายงานและสรุปข้อมูลวิจัย</h1><p>สรุปข้อมูลสำรวจ ทะเบียนชนิดพันธุ์ และประวัติผู้เชี่ยวชาญจากฐานข้อมูลในอุปกรณ์นี้</p></div>
+ <div class="card report-filters"><div class="card-heading"><div><h2>ตัวกรองข้อมูลรายงาน</h2><p>เลือกพื้นที่และช่วงวันที่ โดยตัวเลข ตาราง และไฟล์ส่งออกจะใช้เงื่อนไขเดียวกัน</p></div></div><div class="form-grid"><label>จังหวัด<select id="reportProvince"><option value="all">ทุกจังหวัด</option></select></label><label>อำเภอ<select id="reportDistrict"><option value="all">ทุกอำเภอ</option></select></label><label>ตั้งแต่วันที่<input type="date" id="reportFrom"></label><label>ถึงวันที่<input type="date" id="reportTo"></label><div class="filter-actions"><button type="button" class="btn pale" id="clearReportFilters">ล้างตัวกรอง</button></div></div><p class="field-help" id="reportFilterSummary">กำลังแสดงข้อมูลทั้งหมดในอุปกรณ์</p></div>
+ <div class="stats research-stats"><article class="stat-card"><div class="stat-icon">▤</div><div><b id="reportRecords">0</b><span>ระเบียนสำรวจ</span></div></article><article class="stat-card"><div class="stat-icon">🌱</div><div><b id="reportPlants">0</b><span>ทะเบียนพืช</span></div></article><article class="stat-card"><div class="stat-icon">🐝</div><div><b id="reportSpecies">0</b><span>ทะเบียนผึ้ง/แมลง</span></div></article><article class="stat-card"><div class="stat-icon">📷</div><div><b id="reportPhotos">0</b><span>ภาพหลักฐาน</span></div></article></div>
+ <div class="dashboard-grid"><article class="card"><div class="card-heading"><div><h2>สรุปสถานะการจำแนก</h2><p>สถานะล่าสุดที่ผู้บันทึกระบุในทะเบียน</p></div></div><div id="reportStatus" class="report-breakdown"></div></article><article class="card"><div class="card-heading"><div><h2>ผลการตรวจสอบผู้เชี่ยวชาญ</h2><p>จำนวนประวัติตามผลการตรวจสอบ</p></div></div><div id="reportDecisions" class="report-breakdown"></div></article></div>
+ <div class="card report-actions-card"><div class="card-heading"><div><h2>ส่งออกรายงาน</h2><p>ดาวน์โหลดตาราง CSV เพื่อเปิดใน Excel หรือพิมพ์/บันทึกเป็น PDF</p></div></div><div class="report-buttons"><button id="exportReviewCsv" class="btn primary">ส่งออกผลผู้เชี่ยวชาญ CSV</button><button id="exportRegistryCsv" class="btn pale">ส่งออกทะเบียนชนิดพันธุ์ CSV</button><button id="printReport" class="btn pale">พิมพ์ / บันทึก PDF</button></div><p class="field-help">รายงานสะท้อนข้อมูลที่จัดเก็บในอุปกรณ์นี้ ณ เวลาที่ส่งออก โปรดสำรอง JSON แยกต่างหากเพื่อเก็บภาพหลักฐานและข้อมูลฉบับเต็ม</p></div>
+ <div class="card central-readiness"><div class="card-heading"><div><h2>การเตรียมเชื่อมต่อฐานข้อมูลส่วนกลางมหาวิทยาลัย</h2><p>University Central Biodiversity Database – Architecture Readiness</p></div><span class="soft-tag">ยังไม่เชื่อมต่อ Server</span></div><div class="architecture-flow"><div><b>อุปกรณ์ผู้สำรวจ</b><small>PWA · IndexedDB · Offline</small></div><span>⇄</span><div><b>บริการ Sync API</b><small>Authentication · Validation · Conflict handling</small></div><span>⇄</span><div><b>ฐานข้อมูลมหาวิทยาลัย</b><small>Central DB · Backup · Audit log</small></div></div><p>รุ่นนี้จัดเตรียมโครงสร้างการสรุปและส่งออกข้อมูลเพื่อเตรียมเชื่อมต่อในอนาคตเท่านั้น การซิงก์ข้ามอุปกรณ์ การยืนยันตัวตน และ Server API ยังไม่ได้เปิดใช้งาน</p></div>
+</section>
+<section id="settings" class="view hidden"><div class="page-heading"><div class="eyebrow">DATA & DEVICE</div><h1>จัดการข้อมูล</h1><p>สำรองและนำเข้าข้อมูลที่จัดเก็บในอุปกรณ์นี้</p></div><div class="settings-grid"><article class="card"><div class="setting-icon">⇧</div><h2>สำรองข้อมูล</h2><p>ส่งออกระเบียนสำรวจทั้งหมดเป็นไฟล์ JSON เพื่อเก็บรักษาหรือย้ายอุปกรณ์</p><button id="export" class="btn primary">ส่งออกข้อมูล JSON</button></article><article class="card"><div class="setting-icon">⇩</div><h2>นำเข้าข้อมูล</h2><p>นำไฟล์สำรอง JSON กลับเข้าสู่ฐานข้อมูลในอุปกรณ์</p><label class="file-btn">เลือกไฟล์ JSON<input type="file" id="import" accept=".json,application/json"></label></article><article class="card sync-demo-card"><div class="setting-icon">⇄</div><h2>คิวซิงก์ข้อมูล (Local Simulation)</h2><p>จำลองการส่งข้อมูลจากอุปกรณ์ไปยังฐานข้อมูลกลาง โดยทำงานภายในเครื่องเท่านั้น ไม่มีการเชื่อมต่อหรือส่งข้อมูลออกอินเทอร์เน็ต</p><div class="sync-metrics"><div><b id="syncPending">0</b><span>รอซิงก์</span></div><div><b id="syncDone">0</b><span>จำลองสำเร็จ</span></div><div><b id="syncFailed">0</b><span>ผิดพลาด</span></div></div><p class="field-help">รายการคิวทั้งหมด <b id="syncJobCount">0</b> · สถานะจำลองไม่ใช่การยืนยันจาก Server</p><div class="report-buttons"><button id="simulateSync" class="btn primary">▶ จำลองการซิงก์</button><button id="resetSyncDemo" class="btn pale">รีเซ็ตสถานะจำลอง</button></div><div id="syncJobList" class="sync-job-list"></div><div class="conflict-sim"><div class="conflict-title"><h3>ทดสอบผู้ใช้หลายคนและข้อมูลขัดแย้ง (Multi-user Conflict)</h3><span class="conflict-badge">พบ Conflict <b id="conflictCount">0</b></span></div><p class="field-help">จำลองผู้สำรวจ A และ B แก้ไขระเบียนเดียวกันจากข้อมูลตั้งต้นเวอร์ชันเดียวกัน ระบบจะแสดงความแตกต่างและให้เลือกใช้ข้อมูล A, B หรือรวมข้อมูล โดยไม่แก้ไขระเบียนสำรวจจริง</p><button id="createConflict" class="btn primary">＋ สร้างกรณีจำลองผู้ใช้ 2 คน</button><div id="conflictList" class="conflict-list"></div></div></article><article class="card"><div class="setting-icon">ⓘ</div><h2>ข้อมูลระบบ</h2><p>Version 1.7.7 · Geographic Intelligence · iNaturalist Observation Import · Data Audit Trail & User Activity Log · Multi-user & Data Conflict Simulation · Local Sync Queue · Visual Reference & Assisted Identification · Data Consistency & Research Analytics · Biodiversity Dashboard · Research Reports · Expert Evidence Review · Specimen Photo & Evidence · Custom Species & Rare Plant Registry · Bee Food Visual Guide · IndexedDB · Offline-first PWA</p><p id="syncState">Cloud Sync: ยังไม่เชื่อมต่อ · Local Simulation เท่านั้น</p><button id="logout" class="btn danger">ออกจากโปรไฟล์นี้</button></article></div></section>
+</div></main>
+<div id="toast" role="status" aria-live="polite"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script src="app.js"></script>
+</body></html>
