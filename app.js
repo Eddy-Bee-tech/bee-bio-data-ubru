@@ -365,9 +365,14 @@ async function searchINaturalist(event){
  const btn=$('#inatSearchBtn'),status=$('#inatStatus'),host=$('#inatResults');
  btn.disabled=true;btn.textContent='กำลังค้นหา…';status.textContent='กำลังเชื่อมต่อ iNaturalist';host.innerHTML='';
  try{
-  const params=new URLSearchParams({q:query,photos:'true',geo:'true',per_page:$('#inatLimit').value,order:'desc',order_by:'observed_on'});
+  // For taxon searches use taxon_name, not q. iNaturalist documents q
+  // primarily for notes/tags/locality text and it can behave unexpectedly
+  // when combined with geographic filters.
+  const params=new URLSearchParams({taxon_name:query,per_page:$('#inatLimit').value,order:'desc',order_by:'observed_on'});
+  params.append('has[]','photos');
+  params.append('has[]','geo');
   const group=$('#inatGroup').value;
-  if(group)params.set('iconic_taxa',group);
+  if(group)params.append('iconic_taxa[]',group);
   const country=$('#inatCountry')?.value;
   if(country==='thailand')params.set('place_id','6967');
   const selectedPlace=$('#inatPlaceId')?.value;
