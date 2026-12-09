@@ -127,6 +127,14 @@
     <label>กลุ่มสิ่งมีชีวิต<select id="inatGroup"><option value="">ทุกกลุ่ม</option><option value="Insecta">แมลง</option><option value="Plantae">พืช</option><option value="Animalia">สัตว์</option><option value="Fungi">เห็ดรา</option></select></label>
     <label>จำนวนผลลัพธ์<select id="inatLimit"><option value="12">12 รายการ</option><option value="20" selected>20 รายการ</option><option value="30">30 รายการ</option></select></label>
    </div>
+   <div class="inat-area-filter">
+    <label>พื้นที่ค้นหา<select id="inatCountry"><option value="">ทั่วโลก</option><option value="thailand" selected>ประเทศไทย</option></select></label>
+    <label>จังหวัด / พื้นที่<input id="inatPlaceQuery" type="search" placeholder="เช่น Ubon Ratchathani / อุบลราชธานี" autocomplete="off"></label>
+    <div class="inat-place-results hidden" id="inatPlaceResults"></div>
+    <p class="field-help" id="inatPlaceHelp">เลือกประเทศไทยเป็นค่าเริ่มต้น หรือค้นหาจังหวัด/พื้นที่เพื่อจำกัดผลลัพธ์</p>
+    <input type="hidden" id="inatPlaceId" value="">
+    <button type="button" class="btn pale" id="inatClearPlace">ล้างพื้นที่ย่อย</button>
+   </div>
    <button class="btn primary full" id="inatSearchBtn" type="submit">ค้นหาข้อมูลจาก iNaturalist</button>
   </form>
   <p class="field-help">ค้นหาข้อมูลสาธารณะผ่าน iNaturalist API · ต้องเชื่อมต่ออินเทอร์เน็ต</p>

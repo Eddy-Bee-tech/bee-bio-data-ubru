@@ -182,3 +182,12 @@ h1,h2,p{margin-top:0}.welcome-row{display:flex;justify-content:space-between;ali
  .inat-open{font-size:12px;padding:8px 10px}
  .inat-filter-row{grid-template-columns:1fr}
 }
+
+/* iNaturalist area filters */
+.inat-area-filter{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.inat-place-results{display:grid;gap:6px;max-height:220px;overflow:auto;border:1px solid var(--line,#dbe5df);border-radius:12px;padding:6px;background:var(--card,#fff)}
+.inat-place-option{width:100%;text-align:left;border:0;border-radius:8px;background:transparent;padding:10px 12px;color:inherit;font:inherit}
+.inat-place-option:active,.inat-place-option:hover{background:#eaf5ee}
+.inat-place-empty{padding:10px;color:#66756c;font-size:.9rem}
+.inat-area-filter .field-help{margin:0}
+@media(min-width:700px){.inat-area-filter{grid-template-columns:1fr 1fr}.inat-area-filter .inat-place-results,.inat-area-filter .field-help,.inat-area-filter #inatClearPlace{grid-column:1/-1}}

@@ -321,6 +321,44 @@ function renderInatResults(items){
   return `<article class="card inat-result-card"><div class="inat-photo">${url?`<img loading="lazy" src="${inatEsc(url)}" alt="${inatEsc(scientific)}">`:'<div class="inat-no-photo">ไม่มีภาพ</div>'}</div><div class="inat-result-body"><div class="inat-taxonomy">${inatEsc(tax.iconic_taxon_name||'สิ่งมีชีวิต')}</div><h3>${inatEsc(scientific)}</h3>${common?`<p class="inat-common">${inatEsc(common)}</p>`:''}<p class="inat-meta"><span>📍 ${inatEsc(place)}</span><span>📅 ${inatEsc(date)}</span><span>ผู้บันทึก: ${inatEsc(observer)}</span></p><p class="inat-license">ใบอนุญาตภาพ: ${inatLicenseLabel(license)}</p><a class="btn pale inat-open" href="${detail}" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a></div></article>`;
  }).join('');
 }
+let inatSelectedPlace=null;
+let inatPlaceTimer=null;
+async function searchINaturalistPlaces(query){
+ const list=$('#inatPlaceResults'),help=$('#inatPlaceHelp');
+ if(!list)return;
+ if(!query.trim()){list.classList.add('hidden');list.innerHTML='';return}
+ help.textContent='กำลังค้นหาพื้นที่…';
+ try{
+  const response=await fetch(`https://api.inaturalist.org/v1/places/autocomplete?q=${encodeURIComponent(query)}&per_page=10`,{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error(`HTTP ${response.status}`);
+  const places=await response.json();
+  const items=Array.isArray(places)?places:(places.results||[]);
+  list.innerHTML=items.length?items.map(p=>`<button type="button" class="inat-place-option" data-place-id="${Number(p.id)}" data-place-name="${inatEsc(p.display_name||p.name||'')}">${inatEsc(p.display_name||p.name||'พื้นที่ไม่ระบุ')}</button>`).join(''):'<div class="inat-place-empty">ไม่พบพื้นที่ ลองใช้ชื่อภาษาอังกฤษ</div>';
+  list.classList.remove('hidden');
+  help.textContent=items.length?'เลือกพื้นที่จากรายการที่แสดง':'ไม่พบพื้นที่ที่ตรงกับคำค้น';
+ }catch(error){list.innerHTML='<div class="inat-place-empty">ค้นหาพื้นที่ไม่สำเร็จ กรุณาลองใหม่</div>';list.classList.remove('hidden');help.textContent='ไม่สามารถค้นหาพื้นที่ได้ในขณะนี้'}
+}
+$('#inatPlaceQuery')?.addEventListener('input',e=>{
+ clearTimeout(inatPlaceTimer);
+ const value=e.target.value;
+ $('#inatPlaceId').value='';
+ inatSelectedPlace=null;
+ inatPlaceTimer=setTimeout(()=>searchINaturalistPlaces(value),450);
+});
+$('#inatPlaceResults')?.addEventListener('click',e=>{
+ const button=e.target.closest('[data-place-id]');
+ if(!button)return;
+ inatSelectedPlace={id:button.dataset.placeId,name:button.dataset.placeName};
+ $('#inatPlaceId').value=inatSelectedPlace.id;
+ $('#inatPlaceQuery').value=inatSelectedPlace.name;
+ $('#inatPlaceResults').classList.add('hidden');
+ $('#inatPlaceHelp').textContent=`เลือกพื้นที่: ${inatSelectedPlace.name}`;
+});
+$('#inatClearPlace')?.addEventListener('click',()=>{
+ inatSelectedPlace=null;$('#inatPlaceId').value='';$('#inatPlaceQuery').value='';
+ $('#inatPlaceResults').classList.add('hidden');
+ $('#inatPlaceHelp').textContent='ค้นหาทั่วประเทศไทย';
+});
 async function searchINaturalist(event){
  event?.preventDefault();
  const query=$('#inatQuery')?.value.trim();if(!query)return toast('กรุณาระบุชื่อสิ่งมีชีวิต');
@@ -329,12 +367,16 @@ async function searchINaturalist(event){
  try{
   const params=new URLSearchParams({q:query,photos:'true',geo:'true',per_page:$('#inatLimit').value,order:'desc',order_by:'observed_on'});
   const group=$('#inatGroup').value;
-  if(group)params.set('taxon_name',group); // broad taxonomic filter; text query remains in q
+  if(group)params.set('iconic_taxa',group);
+  const country=$('#inatCountry')?.value;
+  if(country==='thailand')params.set('place_id','6967');
+  const selectedPlace=$('#inatPlaceId')?.value;
+  if(selectedPlace)params.set('place_id',selectedPlace);
   const response=await fetch(`${INAT_API}?${params.toString()}`,{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error(`บริการตอบกลับสถานะ ${response.status}`);
   const data=await response.json();
   renderInatResults(data.results||[]);
-  status.textContent=`พบ ${data.total_results??(data.results||[]).length} รายการ · แสดง ${data.results?.length||0} รายการแรกจาก iNaturalist`;
+  status.textContent=`พบ ${data.total_results??(data.results||[]).length} รายการ · แสดง ${data.results?.length||0} รายการแรก${selectedPlace?' ในพื้นที่ที่เลือก':country==='thailand'?' ในประเทศไทย':' ทั่วโลก'}`;
  }catch(error){
   status.textContent='ไม่สามารถเชื่อมต่อ iNaturalist ได้ในขณะนี้';
   host.innerHTML=`<div class="card inat-empty">เกิดข้อผิดพลาด: ${inatEsc(error.message)}<br>โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</div>`;
