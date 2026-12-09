@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#103f32"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><title>BEE BIO-DATA 1.5.9 Beta</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><title>BEE BIO-DATA 1.7.0 Beta</title>
 </head>
 <body>
 <header class="topbar"><div class="brand"><span class="brand-mark">🐝</span><div><strong>BEE BIO-DATA</strong><small>University Biodiversity Information Platform</small></div></div><div class="top-status"><span class="status-dot"></span><span id="net">กำลังตรวจสอบ...</span></div></header>
@@ -23,6 +23,7 @@
  <button data-view="records"><span>▤</span> ข้อมูลสำรวจ</button>
  <button data-view="registry"><span>🌱</span> ทะเบียนชนิดพันธุ์</button>
  <button data-view="references"><span>🖼</span> คลังภาพอ้างอิง</button>
+ <button data-view="inat"><span>🌐</span> iNaturalist</button>
  <button data-view="reports"><span>▧</span> รายงานวิจัย</button>
  <button data-view="audit"><span>◷</span> ประวัติกิจกรรม</button>
  <button data-view="settings"><span>⚙</span> จัดการข้อมูล</button>
@@ -116,6 +117,23 @@
   <div class="records-tools"><input id="registrySearch" type="search" placeholder="ค้นหาชื่อชนิด ชื่อวิทยาศาสตร์ หรือพื้นที่"><select id="registryFilter"><option value="all">ทุกประเภท</option><option value="species">ผึ้ง / แมลงผสมเกสร</option><option value="plant">พืชอาหารผึ้ง / พืชหายาก</option><option value="pending">รอตรวจสอบ</option><option value="verified">ยืนยันชนิดแล้ว</option></select></div>
   <div id="registryList" class="registry-list"></div>
  </div>
+</section>
+<section id="inat" class="view hidden">
+ <div class="page-heading"><div class="eyebrow">GLOBAL BIODIVERSITY DATA</div><h1>iNaturalist Explorer</h1><p>ค้นหาและสำรวจข้อมูลสิ่งมีชีวิตสาธารณะจาก iNaturalist</p></div>
+ <div class="card inat-search-card">
+  <form id="inatSearchForm" class="inat-search-form">
+   <label>ชื่อสิ่งมีชีวิต / ชื่อวิทยาศาสตร์<input id="inatQuery" type="search" placeholder="เช่น Apis, butterfly, ผีเสื้อ" required maxlength="100"></label>
+   <div class="inat-filter-row">
+    <label>กลุ่มสิ่งมีชีวิต<select id="inatGroup"><option value="">ทุกกลุ่ม</option><option value="Insecta">แมลง</option><option value="Plantae">พืช</option><option value="Animalia">สัตว์</option><option value="Fungi">เห็ดรา</option></select></label>
+    <label>จำนวนผลลัพธ์<select id="inatLimit"><option value="12">12 รายการ</option><option value="20" selected>20 รายการ</option><option value="30">30 รายการ</option></select></label>
+   </div>
+   <button class="btn primary full" id="inatSearchBtn" type="submit">ค้นหาข้อมูลจาก iNaturalist</button>
+  </form>
+  <p class="field-help">ค้นหาข้อมูลสาธารณะผ่าน iNaturalist API · ต้องเชื่อมต่ออินเทอร์เน็ต</p>
+ </div>
+ <div class="inat-status" id="inatStatus" role="status" aria-live="polite">กรอกชื่อสิ่งมีชีวิตเพื่อเริ่มค้นหา</div>
+ <div class="inat-results" id="inatResults"></div>
+ <div class="inat-footer">ข้อมูลจาก iNaturalist · ภาพถ่ายและข้อมูลแต่ละรายการอาจมีใบอนุญาตแตกต่างกัน โปรดตรวจสอบที่หน้าต้นทางก่อนนำไปใช้</div>
 </section>
 <section id="reports" class="view hidden">
  <div class="page-heading"><div class="eyebrow">RESEARCH REPORTS & CENTRAL DATA READINESS</div><h1>รายงานและสรุปข้อมูลวิจัย</h1><p>สรุปข้อมูลสำรวจ ทะเบียนชนิดพันธุ์ และประวัติผู้เชี่ยวชาญจากฐานข้อมูลในอุปกรณ์นี้</p></div>

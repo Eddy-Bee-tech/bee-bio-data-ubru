@@ -52,49 +52,13 @@ async function resolveConflict(id,choice){const c=(await allConflicts()).find(x=
 async function renderConflictPanel(){const list=$('#conflictList'),count=$('#conflictCount');if(!list)return;const cases=(await allConflicts()).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));if(count)count.textContent=cases.filter(x=>x.status==='conflict').length;list.innerHTML=cases.length?cases.map(c=>`<div class="conflict-case"><div class="conflict-head"><b>${esc(c.label)}</b><span class="conflict-badge ${c.status==='resolved'?'resolved':''}">${c.status==='resolved'?'จัดการแล้ว':'พบข้อมูลขัดแย้ง'}</span></div><p class="field-help">Base v${c.baseVersion} · Local v${c.local.version} (${esc(c.local.updatedBy)}) · Server v${c.remote.version} (${esc(c.remote.updatedBy)})</p><div class="conflict-columns"><div><b>ผู้สำรวจ A – เครื่องนี้</b><p>${esc(c.local.commonName)}</p><small>${esc(c.local.notes)}</small></div><div><b>ผู้สำรวจ B – Server จำลอง</b><p>${esc(c.remote.commonName)}</p><small>${esc(c.remote.notes)}</small></div></div>${c.status==='conflict'?`<div class="report-buttons"><button class="btn pale" data-conflict="${c.id}" data-choice="local">ใช้ข้อมูล A</button><button class="btn pale" data-conflict="${c.id}" data-choice="remote">ใช้ข้อมูล B</button><button class="btn primary" data-conflict="${c.id}" data-choice="merge">รวมข้อมูล</button></div>`:`<p class="field-help">ผลการจัดการ: ${c.resolution==='local'?'ใช้ข้อมูล A':c.resolution==='remote'?'ใช้ข้อมูล B':'รวมข้อมูล'} · ไม่กระทบระเบียนจริง</p>`}</div>`).join(''):'<p class="field-help">ยังไม่มีกรณี Conflict · กดสร้างกรณีจำลองเพื่อทดสอบผู้ใช้หลายคน</p>'}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.classList.remove('show'),2400)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function show(name){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('#'+name).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='records')renderRows();if(name==='registry')renderRegistry();if(name==='references')renderReferenceLibrary();if(name==='audit')renderAudit();if(name==='dashboard'||name==='reports')refresh()}
+function show(name){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('#'+name).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='records')renderRows();if(name==='registry')renderRegistry();if(name==='references')renderReferenceLibrary();if(name==='inat'){}if(name==='audit')renderAudit();if(name==='dashboard'||name==='reports')refresh()}
 async function refresh(){rows=await all();registryRows=await allRegistry();reviewRows=await allReviews();renderDashboardFilters();const dashRows=dashboardFilteredRows(),poll=dashRows.filter(x=>x.category==='pollinator').length,plants=dashRows.filter(x=>x.category==='plant').length,sites=new Set(dashRows.map(x=>placeLabel(x)).filter(Boolean)).size;
 $('#total').textContent=dashRows.length;$('#poll').textContent=poll;$('#plants').textContent=plants;$('#sites').textContent=sites;$('#donutTotal').textContent=dashRows.length;$('#legendPoll').textContent=poll;$('#legendPlant').textContent=plants;
 const p=dashRows.length?poll/dashRows.length*100:0;$('#donut').style.background=`conic-gradient(#b57a25 0% ${p}%,#47875b ${p}% 100%)`;
 $('#storageCount').textContent=rows.length;$('#storageBar').style.width=Math.min(100,rows.length/50*100)+'%';const verified=registryRows.filter(x=>x.identificationStatus==='verified').length,pending=registryRows.filter(x=>['pending','suspected','unknown'].includes(x.identificationStatus)).length;[['registryTotal',registryRows.length],['reviewTotal',reviewRows.length],['pendingTotal',pending],['verifiedTotal',verified]].forEach(([id,v])=>{const el=$('#'+id);if(el)el.textContent=v});renderReportFilters();renderReportStats();renderReportBreakdowns();$('#userLabel').textContent='ผู้ใช้งาน: '+(user?.name||'-')+' · '+(user?.org||'ไม่ระบุหน่วยงาน');$('#welcome').textContent='สวัสดี '+(user?.name||'ผู้ใช้งาน')+' · พร้อมบันทึกข้อมูลภาคสนาม';$('#storageMode').textContent=navigator.onLine?'พร้อมบันทึกในอุปกรณ์':'ออฟไลน์ · บันทึกในเครื่อง';renderMonths();renderDashboardAnalytics();renderDashboardSpatialAndQuality();renderRecent();refreshSyncPanel();renderConflictPanel();renderDashboardAudit()}
-function normalizeAreaName(value){
- return String(value??'').normalize('NFC').replace(/^จังหวัด\s*/,'').replace(/^อำเภอ\s*/,'').replace(/^เขต\s*/,'').replace(/[\s　]+/g,'').trim();
-}
-function dashboardFilteredRows(){
- const province=$('#dashProvince')?.value||'all',district=$('#dashDistrict')?.value||'all',from=$('#dashFrom')?.value||'',to=$('#dashTo')?.value||'';
- const provinceItem=province==='all'?null:(geo.provinces||[]).find(x=>String(x.code)===String(province));
- const districtItem=district==='all'?null:(geo.districts||[]).find(x=>String(x.code)===String(district));
- const selectedProvinceName=normalizeAreaName(provinceItem?.name_th||'');
- const selectedDistrictName=normalizeAreaName(districtItem?.name_th||'');
- return rows.filter(r=>{
-  const rowProvince=normalizeAreaName(r.province);
-  const rowDistrict=normalizeAreaName(r.district);
-  const provinceCodeMatch=!!provinceItem&&!!r.provinceCode&&String(r.provinceCode)===String(provinceItem.code);
-  const provinceNameMatch=!!selectedProvinceName&&rowProvince===selectedProvinceName;
-  const provinceMatch=province==='all'||provinceCodeMatch||provinceNameMatch;
-  const districtCodeMatch=!!districtItem&&!!r.districtCode&&String(r.districtCode)===String(districtItem.code);
-  const districtNameMatch=!!selectedDistrictName&&rowDistrict===selectedDistrictName;
-  const districtProvinceMatch=!provinceItem||provinceCodeMatch||provinceNameMatch;
-  const districtMatch=district==='all'||(districtProvinceMatch&&(districtCodeMatch||districtNameMatch));
-  return provinceMatch&&districtMatch&&(!from||reportDate(r)>=from)&&(!to||reportDate(r)<=to);
- });
-}
-function renderDashboardFilters(){
- const pe=$('#dashProvince'),de=$('#dashDistrict');if(!pe||!de)return;
- const cp=pe.value||'all',cd=de.value||'all';
- const provinces=[...(geo.provinces||[])].sort((a,b)=>a.name_th.localeCompare(b.name_th,'th'));
- const selectedProvince=provinces.find(x=>String(x.code)===String(cp));
- const districts=[...(geo.districts||[])].filter(x=>cp==='all'||String(x.province_code)===String(cp)).sort((a,b)=>a.name_th.localeCompare(b.name_th,'th'));
- pe.innerHTML='<option value="all">ทุกจังหวัด</option>'+provinces.map(x=>`<option value="${esc(x.code)}">${esc(x.name_th)}</option>`).join('');
- pe.value=selectedProvince?String(selectedProvince.code):'all';
- de.innerHTML='<option value="all">ทุกอำเภอ</option>'+districts.map(x=>{
-  const parent=provinces.find(p=>String(p.code)===String(x.province_code));
-  const label=cp==='all'?`${x.name_th} · ${parent?.name_th||''}`:x.name_th;
-  return `<option value="${esc(x.code)}">${esc(label)}</option>`;
- }).join('');
- de.value=districts.some(x=>String(x.code)===String(cd))?String(cd):'all';
- const sum=$('#dashFilterSummary');if(sum)sum.textContent=`กำลังแสดง ${dashboardFilteredRows().length} จาก ${rows.length} ระเบียนสำรวจ`;
-}
+function dashboardFilteredRows(){const province=$('#dashProvince')?.value||'all',district=$('#dashDistrict')?.value||'all',from=$('#dashFrom')?.value||'',to=$('#dashTo')?.value||'';return rows.filter(r=>(province==='all'||r.province===province)&&(district==='all'||r.district===district)&&(!from||reportDate(r)>=from)&&(!to||reportDate(r)<=to))}
+function renderDashboardFilters(){const pe=$('#dashProvince'),de=$('#dashDistrict');if(!pe||!de)return;const cp=pe.value||'all',cd=de.value||'all',provs=[...new Set(rows.map(x=>x.province).filter(Boolean))].sort(),dists=[...new Set(rows.filter(x=>cp==='all'||x.province===cp).map(x=>x.district).filter(Boolean))].sort();pe.innerHTML='<option value="all">ทุกจังหวัด</option>'+provs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');pe.value=provs.includes(cp)?cp:'all';de.innerHTML='<option value="all">ทุกอำเภอ</option>'+dists.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');de.value=dists.includes(cd)?cd:'all';const sum=$('#dashFilterSummary');if(sum)sum.textContent=`กำลังแสดง ${dashboardFilteredRows().length} จาก ${rows.length} ระเบียนสำรวจ`}
 let biodiversityMap=null,biodiversityLayer=null,biodiversityTileLayer=null,biodiversityTileProviderIndex=0,biodiversityPoints=[],biodiversitySpidered=false,biodiversityTileHealth={errors:0,loaded:0,started:0,provider:'OpenStreetMap',status:'loading',lastErrorUrl:'',lastErrorHttpStatus:'ยังไม่มีข้อผิดพลาด'};
 const BIO_TRANSPARENT_TILE='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>';
 const BIODIVERSITY_TILE_PROVIDERS=[
@@ -340,6 +304,43 @@ function clearSelectedReference(){const thumb=$('#selectedReferenceThumb');if(th
 $('#referenceSearch')?.addEventListener('input',renderReferenceLibrary);$('#referenceFilter')?.addEventListener('change',renderReferenceLibrary);$('#referenceGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-reference-select]');if(b)chooseReference(b.dataset.referenceSelect)});
 function refreshObserverOptions(){const list=$('#observerOptions');if(!list)return;let names=[];try{names=JSON.parse(localStorage.getItem('biodata-observers')||'[]')}catch{};if(user?.name&&!names.includes(user.name))names.unshift(user.name);list.innerHTML=[...new Set(names)].map(n=>`<option value="${esc(n)}">`).join('')}
 $('#loginForm').addEventListener('submit',e=>{e.preventDefault();const d=new FormData(e.target);user={name:String(d.get('name')).trim(),org:String(d.get('org')||'').trim()};localStorage.setItem('biodata-local-user',JSON.stringify(user));let names=[];try{names=JSON.parse(localStorage.getItem('biodata-observers')||'[]')}catch{};if(user.name&&!names.includes(user.name))names.unshift(user.name);localStorage.setItem('biodata-observers',JSON.stringify(names.slice(0,20)));refreshObserverOptions();start()});
+
+// BEE BIO-DATA 1.7.0 – iNaturalist read-only mobile explorer
+const INAT_API='https://api.inaturalist.org/v1/observations';
+function inatEsc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function inatLicenseLabel(value){return value?inatEsc(value):'ไม่ระบุใบอนุญาต'}
+function renderInatResults(items){
+ const host=$('#inatResults');if(!host)return;
+ if(!items.length){host.innerHTML='<div class="card inat-empty">ไม่พบข้อมูลตามเงื่อนไขที่ค้นหา</div>';return}
+ host.innerHTML=items.map(o=>{
+  const tax=o.taxon||{},photo=o.photos?.[0]||{},url=photo.url?photo.url.replace(/square\.(jpg|jpeg|png)$/i,'medium.$1'):''; 
+  const scientific=tax.name||'ยังไม่ระบุชนิด',common=tax.preferred_common_name||'';
+  const observer=o.user?.login||'ไม่ระบุผู้บันทึก',place=o.place_guess||'ไม่ระบุพื้นที่';
+  const date=o.observed_on||'ไม่ระบุวันที่',license=photo.license_code||'';
+  const detail=`https://www.inaturalist.org/observations/${encodeURIComponent(o.id)}`;
+  return `<article class="card inat-result-card"><div class="inat-photo">${url?`<img loading="lazy" src="${inatEsc(url)}" alt="${inatEsc(scientific)}">`:'<div class="inat-no-photo">ไม่มีภาพ</div>'}</div><div class="inat-result-body"><div class="inat-taxonomy">${inatEsc(tax.iconic_taxon_name||'สิ่งมีชีวิต')}</div><h3>${inatEsc(scientific)}</h3>${common?`<p class="inat-common">${inatEsc(common)}</p>`:''}<p class="inat-meta"><span>📍 ${inatEsc(place)}</span><span>📅 ${inatEsc(date)}</span><span>ผู้บันทึก: ${inatEsc(observer)}</span></p><p class="inat-license">ใบอนุญาตภาพ: ${inatLicenseLabel(license)}</p><a class="btn pale inat-open" href="${detail}" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a></div></article>`;
+ }).join('');
+}
+async function searchINaturalist(event){
+ event?.preventDefault();
+ const query=$('#inatQuery')?.value.trim();if(!query)return toast('กรุณาระบุชื่อสิ่งมีชีวิต');
+ const btn=$('#inatSearchBtn'),status=$('#inatStatus'),host=$('#inatResults');
+ btn.disabled=true;btn.textContent='กำลังค้นหา…';status.textContent='กำลังเชื่อมต่อ iNaturalist';host.innerHTML='';
+ try{
+  const params=new URLSearchParams({q:query,photos:'true',geo:'true',per_page:$('#inatLimit').value,order:'desc',order_by:'observed_on'});
+  const group=$('#inatGroup').value;
+  if(group)params.set('taxon_name',group); // broad taxonomic filter; text query remains in q
+  const response=await fetch(`${INAT_API}?${params.toString()}`,{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error(`บริการตอบกลับสถานะ ${response.status}`);
+  const data=await response.json();
+  renderInatResults(data.results||[]);
+  status.textContent=`พบ ${data.total_results??(data.results||[]).length} รายการ · แสดง ${data.results?.length||0} รายการแรกจาก iNaturalist`;
+ }catch(error){
+  status.textContent='ไม่สามารถเชื่อมต่อ iNaturalist ได้ในขณะนี้';
+  host.innerHTML=`<div class="card inat-empty">เกิดข้อผิดพลาด: ${inatEsc(error.message)}<br>โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</div>`;
+ }finally{btn.disabled=false;btn.textContent='ค้นหาข้อมูลจาก iNaturalist'}
+}
+$('#inatSearchForm')?.addEventListener('submit',searchINaturalist);
 async function start(){await initProvinceOptions();if(!user){$('#login').classList.remove('hidden');$('#app').classList.add('hidden');return}$('#login').classList.add('hidden');$('#app').classList.remove('hidden');await logAudit('login','system','local-session','เข้าสู่ระบบโปรไฟล์บนอุปกรณ์');show('dashboard')}
 ['dashProvince','dashDistrict','dashFrom','dashTo'].forEach(id=>$('#'+id)?.addEventListener('change',()=>{if(id==='dashProvince')renderDashboardFilters();refresh()}));$('#clearDashFilters')?.addEventListener('click',()=>{['dashProvince','dashDistrict'].forEach(id=>{if($('#'+id))$('#'+id).value='all'});['dashFrom','dashTo'].forEach(id=>{if($('#'+id))$('#'+id).value=''});renderDashboardFilters();refresh()});
 $('#surveyForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=new FormData(f),category=d.get('category');if(category==='plant'&&!String(d.get('plantName')||'').trim())return toast('กรุณาระบุชื่อพืช');const area=selectedArea('survey'),province=area.province,district=area.district,subdistrict=area.subdistrict;const v={id:uid(),category,province,provinceCode:area.provinceCode,district,districtCode:area.districtCode,subdistrict,subdistrictCode:area.subdistrictCode,site:[subdistrict,district,province].filter(Boolean).join(' / '),round:Number(d.get('round')),date:d.get('date'),observer:String(d.get('observer')).trim(),group:d.get('group'),species:String(d.get('species')||'').trim(),speciesIdentificationStatus:'pending',count:Number(d.get('count')||0),behavior:d.get('behavior'),hostPlant:d.get('hostPlant'),foodSourceType:d.get('foodSourceType')||'',foodSourceDetail:String(d.get('foodSourceDetail')||'').trim(),plantName:String(d.get('plantName')||'').trim(),scientificName:d.get('scientificName'),flowering:d.get('flowering'),plantNotes:d.get('plantNotes'),habitat:d.get('habitat'),weather:d.get('weather'),lat:d.get('lat')?Number(d.get('lat')):null,lng:d.get('lng')?Number(d.get('lng')):null,notes:d.get('notes'),referenceImage:(d.get('referenceImageId')?{id:d.get('referenceImageId'),label:d.get('referenceImageLabel'),scientificName:d.get('referenceImageScientific'),asset:d.get('referenceImageAsset'),source:d.get('referenceImageSource'),license:d.get('referenceImageLicense'),matchNote:d.get('referenceMatchNote')}:null),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),version:1,syncStatus:'pending',qcStatus:'draft'};try{await ensureDB();await put(v);try{await enqueueSync('record',v.id)}catch(syncErr){console.warn('Sync queue unavailable:',syncErr)}try{await logAudit('create','record',v.id,'บันทึกข้อมูลสำรวจ: '+labelOf(v),null,{category:v.category,province:v.province,district:v.district,subdistrict:v.subdistrict,observer:v.observer})}catch(auditErr){console.warn('Audit log unavailable:',auditErr)}f.reset();f.elements.date.value=today();f.elements.observer.value=user.name;clearSelectedReference();await refresh();toast('บันทึกข้อมูลในอุปกรณ์แล้ว');show('records')}catch(err){toast('บันทึกไม่สำเร็จ: '+err.message)}});
