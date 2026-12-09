@@ -443,6 +443,112 @@ $('#inatSelectedTaxon')?.addEventListener('click',e=>{
   $('#inatTaxonHelp').textContent='พิมพ์ชื่อชนิด แล้วเลือกชื่อวิทยาศาสตร์จากรายการแนะนำ';
  }
 });
+
+let inatObservationMap=null;
+let inatObservationLayer=null;
+let inatGeoLastItems=[];
+function inatProvinceFromPlace(place){
+ const raw=String(place||'').split(',').map(x=>x.trim()).filter(Boolean);
+ if(!raw.length)return 'ไม่ระบุจังหวัด';
+ const cleaned=raw.filter(x=>!/Thailand|ประเทศไทย|^TH$/i.test(x)&&!/^\d{5,6}$/.test(x)&&!/^\d{4,6}\s/.test(x));
+ if(!cleaned.length)return 'ไม่ระบุจังหวัด';
+ let candidate=cleaned[cleaned.length-1].replace(/\b\d{5,6}\b/g,'').trim();
+ candidate=candidate.replace(/\b(Province|จังหวัด)\b/ig,'').trim();
+ return candidate||'ไม่ระบุจังหวัด';
+}
+function inatBaseObservationParams(taxonId,placeId,group){
+ const p=new URLSearchParams({taxon_id:taxonId,per_page:'1',order:'desc',order_by:'observed_on'});
+ if(placeId)p.set('place_id',placeId);
+ if(group)p.append('iconic_taxa[]',group);
+ return p;
+}
+async function inatFetchTotal(taxonId,placeId,group){
+ const p=inatBaseObservationParams(taxonId,placeId,group);
+ const r=await fetch(`${INAT_API}?${p.toString()}`,{headers:{Accept:'application/json'}});
+ if(!r.ok)throw new Error(`HTTP ${r.status}`);
+ const d=await r.json();return Number(d.total_results||0);
+}
+function showInatMapDetail(o){
+ const tax=o.taxon||{},photo=o.photos?.[0]||{};
+ const host=$('#inatMapDetail');if(!host)return;
+ const img=photo.url?photo.url.replace(/square\.(jpg|jpeg|png)$/i,'medium.$1'):'';
+ const detail=`https://www.inaturalist.org/observations/${encodeURIComponent(o.id)}`;
+ host.innerHTML=`<div class="inat-map-detail-inner">${img?`<img src="${inatEsc(img)}" alt="" loading="lazy">`:''}<div><strong>${inatEsc(tax.name||'ไม่ระบุชนิด')}</strong><p>${inatEsc(tax.preferred_common_name||'')}</p><p>📍 ${inatEsc(o.place_guess||'ไม่ระบุพื้นที่')} · ${inatEsc(o.observed_on||'ไม่ระบุวันที่')}</p><p>ผู้บันทึก: ${inatEsc(o.user?.login||'ไม่ระบุ')}</p><a href="${detail}" target="_blank" rel="noopener noreferrer">เปิด Observation ต้นทาง ↗</a></div></div>`;
+}
+function renderInatObservationMap(items){
+ const panel=$('#inatGeoPanel');if(!panel)return;
+ panel.hidden=false;
+ const geoItems=items.filter(o=>Number.isFinite(Number(o.latitude))&&Number.isFinite(Number(o.longitude)));
+ inatGeoLastItems=geoItems;
+ const mapHost=$('#inatObservationMap');
+ if(!window.L||!mapHost){
+  mapHost.innerHTML='<div class="inat-map-unavailable">ไม่สามารถโหลดแผนที่ได้ กรุณาเชื่อมต่ออินเทอร์เน็ต</div>';
+  return;
+ }
+ if(!inatObservationMap){
+  inatObservationMap=L.map(mapHost,{scrollWheelZoom:false}).setView([15.2,101],6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(inatObservationMap);
+  inatObservationLayer=L.layerGroup().addTo(inatObservationMap);
+ }
+ inatObservationLayer.clearLayers();
+ geoItems.forEach(o=>{
+  const tax=o.taxon||{};
+  const marker=L.marker([Number(o.latitude),Number(o.longitude)]);
+  marker.bindTooltip(inatEsc(tax.name||'Observation'));
+  marker.on('click',()=>showInatMapDetail(o));
+  marker.addTo(inatObservationLayer);
+ });
+ if(geoItems.length){
+  const bounds=L.latLngBounds(geoItems.map(o=>[Number(o.latitude),Number(o.longitude)]));
+  inatObservationMap.fitBounds(bounds,{padding:[24,24],maxZoom:13});
+  showInatMapDetail(geoItems[0]);
+ }else{
+  inatObservationMap.setView([15.2,101],6);
+  $('#inatMapDetail').textContent='ไม่มี Observation ที่เปิดเผยพิกัด จึงไม่สามารถแสดงหมุดบนแผนที่ได้';
+ }
+ setTimeout(()=>inatObservationMap.invalidateSize(),250);
+ $('#inatMapHelp').textContent=`แสดง ${geoItems.length} จุดจากข้อมูลตัวอย่างสูงสุด ${items.length} Observation ที่ดึงมา`;
+}
+function renderInatProvinceStats(items){
+ const counts={};
+ items.forEach(o=>{
+  const p=inatProvinceFromPlace(o.place_guess);
+  counts[p]=(counts[p]||0)+1;
+ });
+ const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ const host=$('#inatProvinceStats');
+ if(!entries.length){host.textContent='ไม่มีข้อมูลตำแหน่งเพียงพอสำหรับสรุปจังหวัด';return}
+ const max=entries[0][1]||1;
+ host.innerHTML=entries.map(([name,count])=>`<div class="inat-province-row"><div><span>${inatEsc(name)}</span><strong>${count}</strong></div><div class="inat-bar"><i style="width:${Math.max(3,count/max*100)}%"></i></div></div>`).join('');
+}
+async function loadInatGeography(taxonId,placeId,country,group,selectedName){
+ const panel=$('#inatGeoPanel');panel.hidden=false;
+ $('#inatGeoKpis').innerHTML='<div class="inat-kpi"><strong>กำลังคำนวณ…</strong><span>ข้อมูลระดับประเทศ</span></div><div class="inat-kpi"><strong>กำลังคำนวณ…</strong><span>พื้นที่ที่เลือก</span></div><div class="inat-kpi"><strong>กำลังโหลด…</strong><span>จุดบนแผนที่</span></div>';
+ $('#inatProvinceStats').textContent='กำลังสรุปจังหวัดจากรายการ Observation…';
+ $('#inatDistributionCompare').textContent='กำลังเปรียบเทียบจำนวนข้อมูล…';
+ const countryId='6967';
+ const countryScope=country==='thailand'||placeId?countryId:'';
+ const selectedScope=placeId||(country==='thailand'?countryId:'');
+ const base=inatBaseObservationParams(taxonId,selectedScope,group);
+ base.set('per_page','200');base.append('has[]','geo');
+ const [countryTotal,selectedTotal,mapResponse]=await Promise.all([
+  inatFetchTotal(taxonId,countryScope,group),
+  inatFetchTotal(taxonId,selectedScope,group),
+  fetch(`${INAT_API}?${base.toString()}`,{headers:{Accept:'application/json'}})
+ ]);
+ if(!mapResponse.ok)throw new Error(`Map data HTTP ${mapResponse.status}`);
+ const mapData=await mapResponse.json();
+ const items=mapData.results||[];
+ const geoItems=items.filter(o=>o.latitude!=null&&o.longitude!=null);
+ $('#inatGeoKpis').innerHTML=`<div class="inat-kpi"><strong>${countryTotal.toLocaleString('en-US')}</strong><span>Observation ในประเทศไทย</span></div><div class="inat-kpi"><strong>${selectedTotal.toLocaleString('en-US')}</strong><span>${inatEsc(placeId?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):country==='thailand'?'ประเทศไทย':'พื้นที่ทั่วโลก')}</span></div><div class="inat-kpi"><strong>${geoItems.length}</strong><span>จุดพิกัดที่โหลดได้</span></div>`;
+ renderInatObservationMap(items);
+ renderInatProvinceStats(items);
+ $('#inatProvinceStats').insertAdjacentHTML('beforebegin','<p class="field-help">หมายเหตุ: สรุปจังหวัดจาก Observation ที่โหลดมาเพื่อแสดงแผนที่ (สูงสุด 200 รายการ) ไม่ใช่ยอดรวมทุก Observation ของแต่ละจังหวัด</p>');
+ const pct=countryTotal?Math.min(100,selectedTotal/countryTotal*100):0;
+ $('#inatDistributionCompare').innerHTML=`<div class="inat-compare-label"><span>พื้นที่ที่เลือกเทียบกับประเทศไทย</span><strong>${pct.toFixed(1)}%</strong></div><div class="inat-bar inat-compare-bar"><i style="width:${pct}%"></i></div><p>ประเทศไทย ${countryTotal.toLocaleString('en-US')} รายการ</p><p>พื้นที่ที่เลือก ${selectedTotal.toLocaleString('en-US')} รายการ</p><small>สัดส่วนนี้คำนวณจากจำนวน Observation ตามขอบเขตพื้นที่ที่ API ส่งกลับ ไม่ใช่สัดส่วนประชากรหรือความชุกของชนิดพันธุ์</small>`;
+ $('#inatMapHelp').textContent=`โหลดข้อมูลสำหรับแผนที่ ${items.length} รายการ · มีพิกัด ${geoItems.length} รายการ`;
+}
+
 async function searchINaturalist(event){
  event?.preventDefault();
  const query=$('#inatQuery')?.value.trim();if(!query)return toast('กรุณาระบุชื่อสิ่งมีชีวิต');
@@ -486,6 +592,13 @@ async function searchINaturalist(event){
    finalData=data;usedTier=tier;
   }
   renderInatResults(finalData?.results||[]);
+  try{
+   await loadInatGeography(taxonId,placeId,country,group,inatSelectedTaxon?.name||query);
+  }catch(geoError){
+   $('#inatGeoPanel').hidden=false;
+   $('#inatGeoKpis').textContent='ไม่สามารถโหลดข้อมูลแผนที่และสถิติพื้นที่ได้';
+   $('#inatMapDetail').textContent=`ข้อผิดพลาดส่วนแผนที่: ${geoError.message}`;
+  }
   const total=Number(finalData?.total_results||0);
   const areaLabel=selectedPlace?($('#inatPlaceQuery')?.value||'พื้นที่ที่เลือก'):placeId?'ประเทศไทย':'ทั่วโลก';
   if((finalData?.results||[]).length){
